@@ -1,6 +1,6 @@
-import { E, ROBBIE_IMAGE, ROBBIE_ROOMS } from './config.js?v=45';
-import { titleCase } from './home.js?v=45';
-import { cap, durationSince, isUnavailable, num } from './state.js?v=45';
+import { E, ROBBIE_IMAGE, ROBBIE_ROOMS } from './config.js?v=46';
+import { titleCase } from './home.js?v=46';
+import { cap, durationSince, isUnavailable, num } from './state.js?v=46';
 
 // Home Assistant vacuum entity feature flags used by the native vacuum card.
 const VF = { pause: 4, stop: 8, dock: 16, fan: 32, locate: 512, start: 8192, area: 16384 };

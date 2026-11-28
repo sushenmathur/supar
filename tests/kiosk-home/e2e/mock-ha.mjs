@@ -143,6 +143,17 @@ if (process.env.MOCK_KS_MUSIC) {
 S['camera.front_door_live_view_2'] = { s: 'idle', a: { access_token: 'livetoken', supported_features: 2, friendly_name: 'Front Door live view' }, lc: now() };
 S['person.sushenmathur'].a.entity_picture = '/api/image/serve/sushenface/512x512';
 S['person.paro'].a.entity_picture = '/api/image/serve/paroface/512x512';
+if (process.env.MOCK_SEARCH) {
+  set('sensor.preview_flow', '12', { friendly_name: 'Demo Flow Meter', unit_of_measurement: 'L/min',
+    device_class: 'volume_flow_rate', metadata: { accessToken: 'mock-hidden-value', context: 'fixture' },
+    entity_picture: '/api/demo?token=mock-hidden-url' });
+  set('switch.preview_pump', 'off', { friendly_name: 'Demo Pump' });
+  set('number.preview_target', '18', { friendly_name: 'Demo Target', min: 10, max: 30, step: 1 });
+  set('input_select.preview_mode', 'Day', { friendly_name: 'Demo Mode', options: ['Day', 'Night'] });
+  set('climate.preview_thermostat', 'cool', { friendly_name: 'Demo Thermostat', hvac_modes: ['off', 'heat', 'cool'],
+    temperature: 24, min_temp: 16, max_temp: 30, target_temp_step: 1 });
+  set('lock.preview_lock', 'locked', { friendly_name: 'Demo Lock' });
+}
 S['light.kitchen_pendants'].a.supported_color_modes = ['brightness'];
 const full = (id) => ({ s: S[id].s, a: S[id].a, c: 'ctx', lc: S[id].lc });
 const asState = (id) => ({ entity_id: id, state: S[id].s, attributes: S[id].a, last_changed: new Date(S[id].lc * 1000).toISOString(), last_updated: new Date(S[id].lc * 1000).toISOString(), context: { id: 'c' } });
@@ -223,6 +234,7 @@ wss.on('connection', (ws) => {
   const send = (m) => ws.send(JSON.stringify(m));
   send({ type: 'auth_required', ha_version: '2026.11.0' });
   let authed = false;
+  const entitySubscriptions = new Map();
   ws.on('message', (raw) => {
     const msg = JSON.parse(raw);
     if (!authed && msg.type === 'camera-peer') { peer = { send }; ws.on('close', () => { peer = null; }); return; }
@@ -264,9 +276,20 @@ wss.on('connection', (ws) => {
       }
       case 'subscribe_entities': {
         const sub = { ids: msg.entity_ids, send: (event) => send({ id: msg.id, type: 'event', event }) };
+        entitySubscriptions.set(msg.id, sub);
         subs.add(sub); ws.on('close', () => subs.delete(sub)); ok();
+        if (!sub.ids) log.searchSubscriptions = (log.searchSubscriptions ?? 0) + 1;
         const a = {}; for (const id of Object.keys(S)) if (!sub.ids || sub.ids.includes(id)) a[id] = full(id);
         return sub.send({ a });
+      }
+      case 'unsubscribe_events': {
+        const sub = entitySubscriptions.get(msg.subscription);
+        if (sub) {
+          subs.delete(sub);
+          entitySubscriptions.delete(msg.subscription);
+          if (!sub.ids) log.searchUnsubscribes = (log.searchUnsubscribes ?? 0) + 1;
+        }
+        return ok();
       }
       case 'calendar/event/subscribe': {
         ok();
@@ -339,6 +362,8 @@ wss.on('connection', (ws) => {
           }
           if (msg.service === 'close_cover') { change(id, 'closed'); change('binary_sensor.garage_door_sensor_contact', 'off'); change('input_select.garage_door_state', 'Closed'); }
           for (const one of [].concat(id ?? [])) { if (msg.service === 'turn_off' && S[one]) change(one, 'off'); if (msg.service === 'turn_on' && S[one] && /^(light|switch)\./.test(one)) change(one, 'on', msg.service_data.brightness_pct ? { brightness: Math.round(msg.service_data.brightness_pct * 2.55) } : undefined); }
+          if (msg.service === 'select_option' && S[id]) change(id, msg.service_data.option);
+          if (msg.service === 'set_value' && S[id]) change(id, String(msg.service_data.value));
           if (msg.service === 'set_hvac_mode') change(id, msg.service_data.hvac_mode);
           if (msg.domain === 'media_player' && S[id]) {
             if (msg.service === 'media_pause') change(id, 'paused');

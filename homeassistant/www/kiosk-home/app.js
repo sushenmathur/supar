@@ -1,13 +1,14 @@
 // SuPar Home, live block print page for Kiosk Satellite. Boot, rendering, actions and sheets.
-import { VERSION, E, PEOPLE, CARS, NAV, ROOM_ROUTES, MORE, MUSIC_PANEL, KS_MUSIC, MEDIA_PLAYERS, THEME, TV_SOURCES, WIFI_QR, LIGHT_META, LIGHT_POOL, SECURITY_CONTACTS, BINS, CAMERA_REFRESH_MS, CONFIRM_WINDOW_MS } from './config.js?v=42';
-import { connect, FatalConnectError, MESSAGES, inKioskSatellite, errorCode } from './connection.js?v=42';
-import { applyEntityDiff, durationSince, isUnavailable, isLocalImage } from './state.js?v=42';
-import * as H from './home.js?v=42';
-import { mountRobbie } from './robbie.js?v=42';
-import { mountPerson, personMarkup } from './person.js?v=42';
-import { injectIcons, ic, weatherArt } from './icons.js?v=42';
-import { VIEWS, viewEntityIds } from './views.js?v=42';
-import { callService as hawsCallService } from './vendor/haws.mjs?v=42';
+import { VERSION, E, PEOPLE, CARS, NAV, ROOM_ROUTES, MORE, MUSIC_PANEL, KS_MUSIC, MEDIA_PLAYERS, THEME, TV_SOURCES, WIFI_QR, LIGHT_META, LIGHT_POOL, SECURITY_CONTACTS, BINS, CAMERA_REFRESH_MS, CONFIRM_WINDOW_MS } from './config.js?v=43';
+import { connect, FatalConnectError, MESSAGES, inKioskSatellite, errorCode } from './connection.js?v=43';
+import { applyEntityDiff, durationSince, isUnavailable, isLocalImage } from './state.js?v=43';
+import * as H from './home.js?v=43';
+import { entitySearchMarkup, mountEntitySearch } from './entity-search.js?v=43';
+import { mountRobbie } from './robbie.js?v=43';
+import { mountPerson, personMarkup } from './person.js?v=43';
+import { injectIcons, ic, weatherArt } from './icons.js?v=43';
+import { VIEWS, viewEntityIds } from './views.js?v=43';
+import { callService as hawsCallService } from './vendor/haws.mjs?v=43';
 
 console.info(`kiosk-home loaded v${VERSION}`);
 
@@ -88,7 +89,7 @@ const regions = {
       if (r === 'music' && ksMusic.nowPlaying + ksMusic.library) return `<button class="tab" data-act="ks-music">${ic(icon)}${name}</button>`;
       if (r === 'more' || r === 'rooms') return `<button class="tab${here}" data-act="${r}">${ic(icon)}${name}${badge}</button>`;
       return `<a class="tab${here}" href="#${r}">${ic(icon)}${name}${badge}</a>`;
-    }).join('') + `<span class="grow"></span><span class="conn" id="conn"></span>`;
+    }).join('') + `<span class="grow"></span><span class="conn" id="conn"></span><button type="button" class="tab entity-search-button" data-act="entity-search" aria-label="Search entities" aria-haspopup="dialog">${ic('search')}</button>`;
   },
 
   wx() {
@@ -402,6 +403,7 @@ const CLOSE = '<button class="btn line close b" data-act="sheet-close">Close</bu
 let liveSheet = null;
 let lastSheet = '';
 let personSheet = null;
+let searchSheet = null;
 let robbiePanel = null;
 // Kiosk Satellite 2026.11.32 added a non-audio hold for settings (#1603).
 // Older versions only exempt 'media' from audio ducking and audio focus.
@@ -411,12 +413,21 @@ const popupInteractionReason = ksYear > 2026 ||
 function openSheet(html, onOpen, { closeButton = true } = {}) {
   const d = sheet();
   liveSheet = null;
+  if (searchSheet) {
+    searchSheet.dispose();
+    searchSheet = null;
+    d.classList.remove('entity-search-sheet');
+    d.removeAttribute('aria-labelledby');
+  }
   d.innerHTML = html + (closeButton ? CLOSE : '');
   if (!d.open) { d.showModal(); if (inKioskSatellite()) quiet(Promise.resolve(ks.setInteractionActive?.(true, popupInteractionReason))); }
   onOpen?.(d);
 }
 function closeSheet() { if (sheet().open) sheet().close(); }
 sheet().addEventListener('close', () => {
+  const closedSearch = Boolean(searchSheet);
+  searchSheet?.dispose();
+  searchSheet = null;
   personSheet?.dispose();
   personSheet = null;
   robbiePanel?.dispose();
@@ -425,11 +436,12 @@ sheet().addEventListener('close', () => {
   stopLiveCam();
   const d = sheet();
   d.replaceChildren();
-  d.classList.remove('fitcam', 'lpsheet', 'tvsheet', 'mediasheet', 'person-sheet', 'robbie-sheet');
+  d.classList.remove('fitcam', 'lpsheet', 'tvsheet', 'mediasheet', 'person-sheet', 'robbie-sheet', 'entity-search-sheet');
   d.removeAttribute('aria-labelledby');
   mediaSel = null;
   sliding = false;
   d.style.width = '';
+  if (closedSearch) $('.entity-search-button')?.focus({ preventScroll: true });
   if (inKioskSatellite()) quiet(Promise.resolve(ks.setInteractionActive?.(false, popupInteractionReason)));
 });
 sheet().addEventListener('click', (e) => { if (e.target === sheet()) closeSheet(); });
@@ -437,6 +449,14 @@ sheet().addEventListener('click', (e) => { if (e.target === sheet()) closeSheet(
 const ACTIONS = {
   noop() {},
   'sheet-close': closeSheet,
+  'entity-search': () => {
+    if (!conn) return;
+    openSheet(entitySearchMarkup(ic), (d) => {
+      d.classList.add('entity-search-sheet');
+      d.setAttribute('aria-labelledby', 'entity-search-title');
+      searchSheet = mountEntitySearch(d.querySelector('.entity-search'), { conn, call, ic, esc });
+    }, { closeButton: false });
+  },
   'bins-out': () => {
     const week = H.binReminderWeek(new Date(), tz);
     if (!week) return;
@@ -878,7 +898,7 @@ async function loadHls() {
   const inline = document.getElementById('hls-src'); // single-file build: base64 text, not parsed until now
   const url = inline
     ? URL.createObjectURL(new Blob([Uint8Array.from(atob(inline.textContent.trim()), (ch) => ch.charCodeAt(0))], { type: 'text/javascript' }))
-    : './vendor/hls.light.min.mjs?v=42';
+    : './vendor/hls.light.min.mjs?v=43';
   hlsLib = (await import(url)).default;
   return hlsLib;
 }
