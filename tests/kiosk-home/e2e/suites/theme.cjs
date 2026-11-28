@@ -22,7 +22,7 @@ const auth = () => localStorage.setItem('hassTokens', JSON.stringify({ hassUrl: 
     await p.locator('#actions [data-act="robbie"]').click();
     const sheetLook = () => p.locator('#sheet').evaluate((sheet) => {
       const style = getComputedStyle(sheet);
-      return [style.backgroundColor, style.backdropFilter, getComputedStyle(sheet, '::backdrop').backgroundColor];
+      return [style.backgroundColor, style.backdropFilter.split(' url(')[0], getComputedStyle(sheet, '::backdrop').backgroundColor];
     });
     const dark = await sheetLook();
     check('dark pop-ups use 55% translucency, 4px blur and 5% backdrop dim',
@@ -32,6 +32,14 @@ const auth = () => localStorage.setItem('hassTokens', JSON.stringify({ hassUrl: 
     const light = await sheetLook();
     check('open pop-ups switch to 40% translucency, 7px blur and 12% backdrop dim at sunrise',
       light.join('|') === 'rgba(250, 246, 241, 0.6)|blur(7px) saturate(1.35)|rgba(19, 15, 13, 0.12)', light.join(' | '));
+    const refraction = () => p.locator('#sheet').evaluate((sheet) => getComputedStyle(sheet).backdropFilter);
+    await p.waitForFunction(() => document.querySelector('#sheet-liquid-refraction feImage')?.getAttribute('href'));
+    check('Liquid Glass applies an 8px edge displacement map', (await refraction()).includes('sheet-liquid-refraction') &&
+      await p.locator('#sheet-liquid-refraction feDisplacementMap').getAttribute('scale') === '16');
+    await p.emulateMedia({ forcedColors: 'active' });
+    await p.waitForFunction(() => getComputedStyle(document.querySelector('#sheet')).backdropFilter === 'none');
+    check('forced colours fall back to a solid surface without refraction', await refraction() === 'none');
+    await p.emulateMedia({ forcedColors: 'none' });
     await p.keyboard.press('Escape');
     await set('sun.sun', 'below_horizon');
     await p.waitForFunction(() => document.documentElement.dataset.theme === 'dark');

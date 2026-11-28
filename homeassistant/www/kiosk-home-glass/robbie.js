@@ -1,6 +1,6 @@
-import { E, ROBBIE_IMAGE, ROBBIE_ROOMS } from './config.js?v=44';
-import { titleCase } from './home.js?v=44';
-import { cap, durationSince, isUnavailable, num } from './state.js?v=44';
+import { E, ROBBIE_IMAGE, ROBBIE_ROOMS } from './config.js?v=45';
+import { titleCase } from './home.js?v=45';
+import { cap, durationSince, isUnavailable, num } from './state.js?v=45';
 
 // Home Assistant vacuum entity feature flags used by the native vacuum card.
 const VF = { pause: 4, stop: 8, dock: 16, fan: 32, locate: 512, start: 8192, area: 16384 };
@@ -95,7 +95,7 @@ export function mountRobbie(root, { get, ic, esc, call, close, request, formatTi
       <div class="rb-areas" role="group" aria-label="Areas to clean">${areas.map(({ area_id, name }) => {
         const checked = selected.has(area_id);
         return `<button class="tile b rb-area${checked ? ' on' : ''}" data-rb-area="${esc(area_id)}" aria-pressed="${checked}"${busy ? ' disabled' : ''}>
-          ${ic('rooms')}<span>${esc(name)}</span><span class="rb-check">${checked ? ic('check') : ''}</span></button>`;
+          ${ic('rooms')}<span>${esc(name)}</span><span class="rb-check" aria-hidden="true">${checked ? ic('check') : ''}</span></button>`;
       }).join('')}</div>
       <div class="rb-footer"><span role="status">${names.length ? esc(names.join(', ')) : 'No areas selected'}</span>
         <button class="tile b on" data-rb-action="start"${busy || !selected.size || isUnavailable(get(E.robbie)) ? ' disabled' : ''}><span>${busy ? 'Starting…' : 'Start cleaning'}</span></button>

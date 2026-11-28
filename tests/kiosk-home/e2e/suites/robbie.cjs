@@ -53,6 +53,11 @@ const check = (name, ok) => {
     await button('Living Room').click();
     check('both selected areas stay pressed', await button('Guest').getAttribute('aria-pressed') === 'true' &&
       await button('Living Room').getAttribute('aria-pressed') === 'true');
+    if (NAME === 'kiosk-home-glass') {
+      check('selected room tiles have the brighter Liquid Glass halo',
+        await button('Guest').evaluate((tile) => /16px 3px/.test(getComputedStyle(tile).boxShadow)) &&
+        await button('Living Room').evaluate((tile) => /16px 3px/.test(getComputedStyle(tile).boxShadow)));
+    }
     await page.keyboard.press('Escape');
     await heading('Robbie').waitFor();
     check('Escape returns to Robbie and restores focus', await button('Cleaning By area').evaluate((node) => document.activeElement === node));

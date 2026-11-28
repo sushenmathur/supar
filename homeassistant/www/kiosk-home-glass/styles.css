@@ -591,36 +591,88 @@ body { background-image: var(--backdrop); background-repeat: no-repeat; backgrou
 :root[data-theme="dark"] .abtn { background: rgba(255, 240, 220, .06); }
 /* Glass is the most expensive effect on a tablet GPU: drop the blur if the screen asks for less transparency. */
 @media (prefers-reduced-transparency: reduce) { .b, .abtn, .ev .d { backdrop-filter: none; -webkit-backdrop-filter: none; } :root { --cloth: rgba(255, 255, 255, .9); } }
-/* Pop-up sheets: dialogs sit above the page, so they get a near-solid frosted fill (the card glass would let the page show through). */
-/* Pop-up frost settings. The surface opacity is one minus the selected translucency. */
+/* Liquid Glass sheets keep content sharp above a tinted, diffused backdrop. */
 :root {
   --sheet-bg: rgba(250, 246, 241, .60);
+  --sheet-solid: #faf6f1;
   --sheet-blur: 7px;
   --sheet-rim: rgba(255, 255, 255, .90);
+  --sheet-sheen: rgba(255, 255, 255, .32);
+  --sheet-warmth: rgba(217, 167, 125, .12);
+  --sheet-depth: 0 17px 46px rgba(29, 20, 13, .33);
+  --sheet-selection-edge: 166, 78, 0;
+  --sheet-selection-shine: 255, 249, 216;
+  --sheet-selection-halo: 255, 153, 35;
+  --sheet-selection-strength: .85;
   --scrim: rgba(19, 15, 13, .12);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --sheet-bg: rgba(25, 22, 20, .45);
+    --sheet-solid: #191614;
     --sheet-blur: 4px;
-    --sheet-rim: rgba(255, 235, 223, .32);
+    --sheet-rim: rgba(255, 238, 223, .42);
+    --sheet-sheen: rgba(255, 239, 224, .17);
+    --sheet-warmth: rgba(231, 161, 115, .10);
+    --sheet-depth: 0 17px 46px rgba(0, 0, 0, .55);
+    --sheet-selection-edge: 255, 202, 115;
+    --sheet-selection-shine: 255, 239, 186;
+    --sheet-selection-halo: 255, 159, 55;
     --scrim: rgba(19, 15, 13, .05);
   }
 }
 :root[data-theme="dark"] {
   --sheet-bg: rgba(25, 22, 20, .45);
+  --sheet-solid: #191614;
   --sheet-blur: 4px;
-  --sheet-rim: rgba(255, 235, 223, .32);
+  --sheet-rim: rgba(255, 238, 223, .42);
+  --sheet-sheen: rgba(255, 239, 224, .17);
+  --sheet-warmth: rgba(231, 161, 115, .10);
+  --sheet-depth: 0 17px 46px rgba(0, 0, 0, .55);
+  --sheet-selection-edge: 255, 202, 115;
+  --sheet-selection-shine: 255, 239, 186;
+  --sheet-selection-halo: 255, 159, 55;
   --scrim: rgba(19, 15, 13, .05);
 }
 .sheet {
-  background: linear-gradient(145deg, rgba(255, 255, 255, .11), transparent 63%), var(--sheet-bg);
+  background: var(--sheet-solid);
+  border-radius: 30px;
   border-color: var(--sheet-rim);
-  -webkit-backdrop-filter: blur(var(--sheet-blur)) saturate(135%);
-  backdrop-filter: blur(var(--sheet-blur)) saturate(135%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 22px 62px rgba(29, 20, 13, .36);
+  box-shadow: inset 0 1px 1px var(--sheet-rim), inset 0 -2px 0 var(--sheet-warmth), var(--sheet-depth);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .sheet {
+    background:
+      radial-gradient(ellipse at 13% 0%, var(--sheet-sheen), transparent 56%),
+      radial-gradient(ellipse at 91% 100%, var(--sheet-warmth), transparent 52%),
+      var(--sheet-bg);
+    -webkit-backdrop-filter: blur(var(--sheet-blur)) saturate(135%);
+    backdrop-filter: blur(var(--sheet-blur)) saturate(135%) var(--sheet-refraction, );
+  }
 }
 .sheet::backdrop { background: var(--scrim); }
+.sheet :is([aria-pressed="true"], [aria-selected="true"]):not(:disabled) {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid rgb(var(--sheet-selection-edge));
+  outline-offset: -2px;
+  box-shadow:
+    inset 0 0 0 3px rgba(var(--sheet-selection-shine), calc(var(--sheet-selection-strength) * .95)),
+    0 0 0 2px rgba(var(--sheet-selection-halo), calc(var(--sheet-selection-strength) * .75)),
+    0 0 16px 3px rgba(var(--sheet-selection-halo), calc(var(--sheet-selection-strength) * .72));
+}
+.sheet :is([aria-pressed="true"], [aria-selected="true"]):focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .sheet { background: var(--sheet-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .sheet :is([aria-pressed="true"], [aria-selected="true"]):not(:disabled) { box-shadow: none; }
+}
+@media (forced-colors: active) {
+  .sheet { background: Canvas; color: CanvasText; border-color: CanvasText; }
+  .sheet :is([aria-pressed="true"], [aria-selected="true"]):not(:disabled) { outline-color: Highlight; }
+}
 .sheet .chip, .sheet .b { background: rgba(255, 255, 255, .6); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sheet .chip, :root:not([data-theme="light"]) .sheet .b { background: rgba(255, 240, 220, .06); } }
 :root[data-theme="dark"] .sheet .chip, :root[data-theme="dark"] .sheet .b { background: rgba(255, 240, 220, .06); }

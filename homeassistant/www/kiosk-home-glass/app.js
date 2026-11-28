@@ -1,13 +1,14 @@
 // SuPar Home, live block print page for Kiosk Satellite. Boot, rendering, actions and sheets.
-import { VERSION, E, PEOPLE, CARS, NAV, ROOM_ROUTES, MORE, MUSIC_PANEL, KS_MUSIC, MEDIA_PLAYERS, THEME, TV_SOURCES, WIFI_QR, LIGHT_META, LIGHT_POOL, SECURITY_CONTACTS, BINS, CAMERA_REFRESH_MS, CONFIRM_WINDOW_MS } from './config.js?v=44';
-import { connect, FatalConnectError, MESSAGES, inKioskSatellite, errorCode } from './connection.js?v=44';
-import { applyEntityDiff, durationSince, isUnavailable, isLocalImage } from './state.js?v=44';
-import * as H from './home.js?v=44';
-import { mountRobbie } from './robbie.js?v=44';
-import { mountPerson, personMarkup } from './person.js?v=44';
-import { injectIcons, ic, weatherArt } from './icons.js?v=44';
-import { VIEWS, viewEntityIds } from './views.js?v=44';
-import { callService as hawsCallService } from './vendor/haws.mjs?v=44';
+import { VERSION, E, PEOPLE, CARS, NAV, ROOM_ROUTES, MORE, MUSIC_PANEL, KS_MUSIC, MEDIA_PLAYERS, THEME, TV_SOURCES, WIFI_QR, LIGHT_META, LIGHT_POOL, SECURITY_CONTACTS, BINS, CAMERA_REFRESH_MS, CONFIRM_WINDOW_MS } from './config.js?v=45';
+import { connect, FatalConnectError, MESSAGES, inKioskSatellite, errorCode } from './connection.js?v=45';
+import { applyEntityDiff, durationSince, isUnavailable, isLocalImage } from './state.js?v=45';
+import * as H from './home.js?v=45';
+import { mountLiquidGlass } from './liquid-glass.js?v=45';
+import { mountRobbie } from './robbie.js?v=45';
+import { mountPerson, personMarkup } from './person.js?v=45';
+import { injectIcons, ic, weatherArt } from './icons.js?v=45';
+import { VIEWS, viewEntityIds } from './views.js?v=45';
+import { callService as hawsCallService } from './vendor/haws.mjs?v=45';
 
 console.info(`kiosk-home-glass loaded v${VERSION}`);
 
@@ -336,6 +337,11 @@ function renderAll() {
     pending = 0;
     applyTheme();
     if (sheet().open) {
+      for (const mode of sheet().querySelectorAll('[data-mode]')) {
+        const selected = mode.dataset.mode === get(E.aircon)?.state;
+        mode.classList.toggle('on', selected);
+        mode.setAttribute('aria-pressed', String(selected));
+      }
       personSheet?.update();
       robbiePanel?.update();
     }
@@ -857,7 +863,7 @@ function airconSheet() {
     const modes = a.hvac_modes ?? ['off', 'cool', 'heat', 'auto'];
     const step = a.target_temp_step ?? 0.5;
     return `<h2>Aircon</h2><p>Room ${a.current_temperature ?? '—'}° · target ${a.temperature ?? '—'}°</p>
-      <div class="acts">${modes.map((m) => `<button class="tile b${ac?.state === m ? ' on' : ''}" data-mode="${m}">${esc(m.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase()))}</button>`).join('')}</div>
+      <div class="acts">${modes.map((m) => `<button class="tile b${ac?.state === m ? ' on' : ''}" data-mode="${m}" aria-pressed="${ac?.state === m}">${esc(m.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase()))}</button>`).join('')}</div>
       <div class="acts"><button class="tile b" data-temp="${-step}">${ic('stop')}Cooler</button><button class="tile b" data-temp="${step}">${ic('sun')}Warmer</button></div>`;
   };
   openSheet(draw(), function wire(d) {
@@ -904,7 +910,7 @@ async function loadHls() {
   const inline = document.getElementById('hls-src'); // single-file build: base64 text, not parsed until now
   const url = inline
     ? URL.createObjectURL(new Blob([Uint8Array.from(atob(inline.textContent.trim()), (ch) => ch.charCodeAt(0))], { type: 'text/javascript' }))
-    : './vendor/hls.light.min.mjs?v=44';
+    : './vendor/hls.light.min.mjs?v=45';
   hlsLib = (await import(url)).default;
   return hlsLib;
 }
@@ -1256,6 +1262,7 @@ function entityIds(allStates) {
 
 async function boot() {
   injectIcons();
+  mountLiquidGlass(sheet());
   fit();
   addEventListener('resize', fit);
   showMessage('Connecting to Home Assistant…');
