@@ -117,7 +117,7 @@ const set = (id, s) => fetch(`${BASE}/__state?id=${id}&s=${encodeURIComponent(s)
   check('live values shown', /SOLAR/.test(hud.text) && /GRID/.test(hud.text) && /TESLA/.test(hud.text) && /KIA/.test(hud.text) && /BILL TO DATE/.test(hud.text) && /TARIFF NOW/.test(hud.text), hud.text.slice(0, 120));
   check('bundled fonts load (no Google Fonts)', hud.fonts.every(Boolean), JSON.stringify(hud.fonts));
   check('flows animate on their own layer', hud.anim.length >= 2, hud.anim.join(','));
-  const fr = await p.evaluate(() => performance.getEntriesByType('resource').map((r) => new URL(r.name).host).filter((h) => h !== location.host));
+  const fr = await p.evaluate(() => performance.getEntriesByType('resource').filter((r) => r.name).map((r) => new URL(r.name).host).filter((h) => h !== location.host));
   check('no requests outside Home Assistant', fr.length === 0, fr.join(','));
   await p.locator('.hud .hot[data-arg="sensor.electricity_bill_to_date"]').click(); await p.waitForTimeout(400);
   check('tapping a panel opens its details', /electricity_bill_to_date|Bill/i.test(await p.locator('#sheet').innerText()) && await p.locator('#sheet').evaluate((d) => d.open));
