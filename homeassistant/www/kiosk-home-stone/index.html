@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>SuPar Home</title>
-<link rel="stylesheet" href="styles.css?v=3">
-<script type="module" src="app.js?v=3"
+<link rel="stylesheet" href="styles.css?v=4">
+<script type="module" src="app.js?v=4"
   onerror="document.querySelector('#message p').textContent = 'This page\'s files did not load. Check that all of www/kiosk-home-stone/ was copied, then reload.'"></script>
 </head>
 <body>
@@ -18,8 +18,10 @@
   <div class="body stone-home" id="home-body">
     <section class="plate statusplate" id="statusplate" aria-label="Home status">
       <div class="lampcol">
-        <div class="lampwell"><span class="jewel"></span></div>
-        <div class="lvl" id="lvl"></div>
+        <button type="button" class="lampbtn" id="lampbtn" data-act="status-details" aria-haspopup="dialog">
+          <span class="lampwell"><span class="jewel"></span></span>
+          <span class="faces" id="faces"></span>
+        </button>
         <div id="bins" class="binslot"></div>
       </div>
       <div class="say">
@@ -46,8 +48,6 @@
     </figure>
 
     <section class="plate carplate" id="cars" aria-label="Cars"></section>
-
-    <section class="plate peopleplate" aria-label="Who's home"><h2>Who’s home</h2><div id="people"></div></section>
 
     <section class="plate actplate" aria-label="Quick actions"><h2>Quick actions</h2><div class="actions" id="actions"></div></section>
 

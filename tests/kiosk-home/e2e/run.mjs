@@ -26,11 +26,11 @@ const builds = process.argv.includes('--quick') ? [''] : ['', '1'];
 // the stone suite, which also opens every sub-view, and the shared pop-up logic is the same code in all three pages.
 const CLASSIC = ['kiosk-home', 'kiosk-home-glass'];
 const SUITES = [
-  ['home', {}, {}, CLASSIC], ['views', {}, {}, CLASSIC], ['fixes', {}, {}, CLASSIC], ['fit'], ['live'], ['charging'],
+  ['home', {}, {}, CLASSIC], ['views', {}, {}, CLASSIC], ['fixes', {}, {}, CLASSIC], ['fit'], ['live'], ['charging', {}, {}, CLASSIC],
   ['energy', {}, {}, CLASSIC], ['six', {}, {}, CLASSIC], ['bins', {}, {}, CLASSIC],
   ['tv', { MOCK_TV: '1' }, {}, CLASSIC], ['media', { MOCK_MEDIA: '1' }, {}, CLASSIC], ['banner', {}, {}, CLASSIC], ['theme'], ['music', { MOCK_KS_MUSIC: '1' }], ['music', {}, { MODE: 'none' }],
   ['cars', {}, { LOGOS: '1' }, CLASSIC], ['cars', { MOCK_NO_LOGOS: '1' }, { LOGOS: '' }, CLASSIC],
-  ['person', { MOCK_PERSON: '1' }], ['robbie', { MOCK_ROBBIE: '1' }, {}, CLASSIC], ['entity-search', { MOCK_SEARCH: '1' }, {}, CLASSIC],
+  ['person', { MOCK_PERSON: '1' }, {}, CLASSIC], ['robbie', { MOCK_ROBBIE: '1' }, {}, CLASSIC], ['entity-search', { MOCK_SEARCH: '1' }, {}, CLASSIC],
   ['single', {}, {}, CLASSIC, ['']],                      // loads the single file itself
   ['stone', {}, {}, ['kiosk-home-stone']],                // Soft Stone's Home, in both builds
   ['glass', { MOCK_LONG: '1' }, {}, ['kiosk-home-glass']],

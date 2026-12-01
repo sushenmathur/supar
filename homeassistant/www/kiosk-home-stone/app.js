@@ -1,15 +1,15 @@
 // SuPar Home, Soft Stone page for Kiosk Satellite (neumorphic). Boot, rendering, actions and sheets.
 // Built from kiosk-home-glass: same Home Assistant wiring, pop-ups and sub-views; a calmer Home layout.
-import { VERSION, E, PEOPLE, CARS, NAV, ROOM_ROUTES, MORE, MUSIC_PANEL, KS_MUSIC, MEDIA_PLAYERS, THEME, TV_SOURCES, WIFI_QR, LIGHT_META, LIGHT_POOL, SECURITY_CONTACTS, BINS, CAMERA_REFRESH_MS, CONFIRM_WINDOW_MS } from './config.js?v=3';
-import { connect, FatalConnectError, MESSAGES, inKioskSatellite, errorCode } from './connection.js?v=3';
-import { applyEntityDiff, durationSince, isUnavailable, isLocalImage } from './state.js?v=3';
-import * as H from './home.js?v=3';
-import { entitySearchMarkup, mountEntitySearch } from './entity-search.js?v=3';
-import { mountRobbie } from './robbie.js?v=3';
-import { mountPerson, personMarkup } from './person.js?v=3';
-import { injectIcons, ic, weatherArt } from './icons.js?v=3';
-import { VIEWS, viewEntityIds } from './views.js?v=3';
-import { callService as hawsCallService } from './vendor/haws.mjs?v=3';
+import { VERSION, E, PEOPLE, CARS, NAV, ROOM_ROUTES, MORE, MUSIC_PANEL, KS_MUSIC, MEDIA_PLAYERS, THEME, TV_SOURCES, WIFI_QR, LIGHT_META, LIGHT_POOL, SECURITY_CONTACTS, BINS, CAMERA_REFRESH_MS, CONFIRM_WINDOW_MS } from './config.js?v=4';
+import { connect, FatalConnectError, MESSAGES, inKioskSatellite, errorCode } from './connection.js?v=4';
+import { applyEntityDiff, durationSince, isUnavailable, isLocalImage } from './state.js?v=4';
+import * as H from './home.js?v=4';
+import { entitySearchMarkup, mountEntitySearch } from './entity-search.js?v=4';
+import { mountRobbie } from './robbie.js?v=4';
+import { mountPerson, personMarkup } from './person.js?v=4';
+import { injectIcons, ic, weatherArt } from './icons.js?v=4';
+import { VIEWS, viewEntityIds } from './views.js?v=4';
+import { callService as hawsCallService } from './vendor/haws.mjs?v=4';
 
 console.info(`kiosk-home-stone loaded v${VERSION}`);
 
@@ -104,27 +104,22 @@ const regions = {
     return `${weatherArt(H.weatherIcon(w?.state, night))}<b class="num">${Number.isFinite(t) ? Math.round(t) : '–'}°</b><span>${esc(H.conditionText(w?.state) || 'Weather unavailable')}</span>`;
   },
 
-  people() {
+  // Faces under the status lamp: who's home at a glance (tap for the Home status pop-up).
+  faces() {
     return PEOPLE.map((p) => {
       const s = get(p.id);
       const first = (s?.attributes?.friendly_name ?? p.id.split('.')[1]).split(' ')[0];
-      const place = H.personPlace(s?.state);
-      const batt = parseFloat(get(p.battery)?.state);
-      const charging = H.isCharging(get, p.charge);
-      const band = H.batteryBand(batt);
+      const home = H.personPlace(s?.state) === 'Home';
       const pic = s?.attributes?.entity_picture;
-      const face = isLocalImage(pic, location.origin) ? `<img class="avatar" src="${esc(pic)}" alt="">` : esc(first[0] ?? '?');
-      const hasPic = face.startsWith('<img');
-      return `<button type="button" class="person${place === 'Home' ? ' home' : ''}" data-act="person" data-arg="${p.id}" aria-haspopup="dialog"><span class="mono${hasPic ? ' pic' : ''}">${face}</span>
-        <span class="who"><span class="name">${esc(first)}</span><span class="where">${esc(place)}</span></span>
-        <span class="batt num${band === 'low' ? ' low' : ''}${charging ? ' chg' : ''}" title="${charging ? 'Charging' : 'Phone battery'}">${Number.isFinite(batt) ? `${Math.round(batt)}%` : '—'}<i style="--lvl:${Number.isFinite(batt) ? Math.round(batt) : 0}%">${charging ? '<b class="fillup"></b>' : ''}</i></span></button>`;
+      const face = isLocalImage(pic, location.origin) ? `<img src="${esc(pic)}" alt="">` : `<b>${esc(first[0] ?? '?')}</b>`;
+      return `<span class="face${home ? ' home' : ''}" title="${esc(`${first}: ${H.personPlace(s?.state)}`)}">${face}</span>`;
     }).join('');
   },
 
-  // The next two events, in the status card. Tap for the rest.
+  // The next events, in the status card's tray (two at a time, scroll for more). Tap for the list.
   cal() {
     if (events === null) return '<p class="empty">Loading the calendar…</p>';
-    const upcoming = events.slice(0, 2);
+    const upcoming = events.slice(0, 8);
     if (!upcoming.length) return '<p class="empty">Nothing on the calendar for two weeks.</p>';
     return upcoming.map((ev) => {
       const start = new Date(ev.start);
@@ -151,7 +146,7 @@ const regions = {
     const btn = H.bannerButtons(get);
     const card = $('#statusplate');
     card.dataset.level = b.level;
-    const lvl = $('#lvl'); const word = H.levelWord(b.level); if (lvl.textContent !== word) lvl.textContent = word;
+    $('#lampbtn').setAttribute('aria-label', `${H.levelWord(b.level)}. Home status: who's home and every alert`);
     const ctl = (show, act, text, cls = 'ghost', key) => (show ? `<button class="btn ${key && armed.has(key) ? 'armed' : cls}" data-act="${act}">${esc(key ? label(key, text) : text)}</button>` : '');
     const keepOn = (id) => (get(id)?.state === 'on' ? 'ghost on' : 'ghost');
     const say = H.statusSentence(get, b, PEOPLE);
@@ -161,7 +156,7 @@ const regions = {
       + ctl(btn.snooze, 'snooze', 'Snooze 30 min')
       + ctl(btn.endQuiet, 'end-quiet', 'End quiet hour');
     const keep = (t) => t.replace(/(\d+)\s+(h|min|mins|hr|hrs|days?|°)\b/g, '$1\u00a0$2').replace(/(\d\u00a0h)\s+(\d)/g, '$1\u00a0$2').replace(/\b(For|for)\s+(\d)/g, '$1\u00a0$2');
-    return `<p class="status"><span class="lead">${esc(say.lead)}</span> <span class="rest">${esc(keep(say.rest))}</span></p>${buttons ? `<div class="acts">${buttons}</div>` : ''}`;
+    return `<p class="status" data-act="status-details" role="button" tabindex="0"><span class="lead">${esc(say.lead)}</span> <span class="rest">${esc(keep(say.rest))}</span></p>${buttons ? `<div class="acts">${buttons}</div>` : ''}`;
   },
 
   // Bins under the status lamp: the day before collection, and collection day. Nothing on other days.
@@ -177,12 +172,16 @@ const regions = {
 
   actions() {
     const qh = get(E.quietHour)?.state === 'on';
-    const act = (a, icon, name, sub, { arg = '', on = false, key } = {}) => `<button type="button" class="act${on ? ' on' : ''}${key && armed.has(key) ? ' armed' : ''}" data-act="${a}" data-arg="${esc(arg)}" aria-pressed="${on}"><span class="ico">${ic(icon)}</span><span><span class="name">${esc(key ? label(key, name) : name)}</span><span class="sub">${esc(sub)}</span></span></button>`;
-    const live = H.activeScene(get, [E.goodEvening, E.goodNight]);
+    const act = (a, icon, name, sub, { arg = '', on = false, key, alert = false } = {}) => `<button type="button" class="act${on ? ' on' : ''}${alert ? ' alert' : ''}${key && armed.has(key) ? ' armed' : ''}" data-act="${a}" data-arg="${esc(arg)}" aria-pressed="${on}"><span class="ico">${ic(icon)}</span><span><span class="name">${esc(key ? label(key, name) : name)}</span><span class="sub">${esc(sub)}</span></span></button>`;
+    const live = H.activeScene(get, [E.goodMorning, E.goodEvening, E.goodNight]);
+    const r = H.robbie(get);
+    const media = H.rooms(get, mediaIds).media;
     return act('good-night', 'moon', 'Good night', live === E.goodNight ? 'On' : 'Run scene', { key: 'good-night', on: live === E.goodNight })
       + act('call', 'sunset', 'Good evening', live === E.goodEvening ? 'On' : 'Run scene', { arg: `scene.turn_on|${E.goodEvening}`, on: live === E.goodEvening })
       + act('announce', qh ? 'bellOff' : 'megaphone', qh ? 'Quiet' : 'Announce', qh ? 'Quiet hour on' : 'Speak', { on: qh })
-      + act('more-actions', 'grid', 'More', 'Festive, Robbie, WiFi');
+      + act('robbie', r.alert ? 'alert' : 'robot', 'Robbie', r.label, { on: r.on, alert: r.alert })
+      + act('media', 'tv', 'Media', media.label, { on: media.on })
+      + act('more-actions', 'grid', 'More', 'Lost phone, WiFi');
   },
 
   // Six round push buttons: the favourite lights.
@@ -242,7 +241,7 @@ function onRoute() {
 }
 regions.subview = () => (VIEWS[route] ? VIEWS[route].render(viewCtx) : '');
 const viewCtx = { get, esc, ic, armed, label, H, E, tz: () => tz, fmtTime, isUnavailable, tile, call, quiet,
-  openSheet: (...a) => openSheet(...a), mediaIds: () => mediaIds, musicPanel: MUSIC_PANEL, isLocalImage: (u) => isLocalImage(u, location.origin) };
+  openSheet: (...a) => openSheet(...a), openLive: (fn) => openLive(fn), rerender: () => renderAll(), mediaIds: () => mediaIds, musicPanel: MUSIC_PANEL, isLocalImage: (u) => isLocalImage(u, location.origin) };
 
 // Region output is only written when it changes, so taps and focus survive unrelated updates.
 const last = new Map();
@@ -420,7 +419,7 @@ sheet().addEventListener('close', () => {
   stopLiveCam();
   const d = sheet();
   d.replaceChildren();
-  d.classList.remove('fitcam', 'lpsheet', 'tvsheet', 'mediasheet', 'person-sheet', 'robbie-sheet', 'entity-search-sheet');
+  d.classList.remove('fitcam', 'lpsheet', 'tvsheet', 'mediasheet', 'person-sheet', 'robbie-sheet', 'entity-search-sheet', 'moresheet');
   d.removeAttribute('aria-labelledby');
   mediaSel = null;
   sliding = false;
@@ -517,6 +516,8 @@ const ACTIONS = {
   announce: announceSheet,
   more: moreSheet,
   'more-actions': moreActionsSheet,
+  'status-details': () => openLive(statusSheet),
+  'resume-alerts': () => quiet(call('input_boolean', 'turn_off', { entity_id: E.snooze })),
   energy: () => openLive(energySheet),
   calendar: calendarSheet,
   'lost-phone': lostPhoneSheet,
@@ -819,20 +820,56 @@ function moreSheet() {
   });
 }
 
+// Home status (tap the status lamp or sentence): everyone's card, then every alert, snoozed ones included.
+function statusSheet() {
+  const d = H.statusDetails(get);
+  const LV = { 1: 'urgent', 2: 'warn', 3: 'note' };
+  const row = (a, tag = '') => `<div class="arow ${LV[a.p] ?? 'note'}${tag ? ' muted' : ''}"><span class="adot"></span>${ic(a.icon)}<span class="amsg">${esc(a.msg)}</span>${tag ? `<span class="atag">${esc(tag)}</span>` : ''}<span class="asince num">${esc(H.minutesText(Math.round(a.since / 60000)))}</span></div>`;
+  const cards = PEOPLE.map((p) => {
+    const s = get(p.id);
+    const first = (s?.attributes?.friendly_name ?? p.id.split('.')[1]).split(' ')[0];
+    const place = H.personPlace(s?.state);
+    const batt = parseFloat(get(p.battery)?.state);
+    const charging = H.isCharging(get, p.charge);
+    const pic = s?.attributes?.entity_picture;
+    const face = isLocalImage(pic, location.origin) ? `<img src="${esc(pic)}" alt="">` : `<b>${esc(first[0] ?? '?')}</b>`;
+    const lvl = Number.isFinite(batt) ? Math.round(batt) : 0;
+    return `<button type="button" class="pcard${place === 'Home' ? ' home' : ''}" data-act="person" data-arg="${p.id}"><span class="face big">${face}</span>
+      <span class="pt"><span class="name">${esc(first)}</span><span class="sub">${esc(place)}</span></span>
+      <span class="pb num${H.batteryBand(batt) === 'low' ? ' low' : ''}${charging ? ' chg' : ''}">${Number.isFinite(batt) ? `${lvl}%` : '—'}${charging ? ' · charging' : ''}<i style="--lvl:${lvl}%"></i></span></button>`;
+  }).join('');
+  const kids = [[E.samar, 'Samar'], [E.shanayaPresence, 'Shanaya']].map(([id, n]) => (get(id) ? `<span class="kid${get(id).state === 'on' ? ' in' : ''}">${ic('kids')}${n}: ${get(id).state === 'on' ? 'in room' : 'not in room'}</span>` : '')).join('');
+  const none = !d.shown.length && !d.snoozed.length && !d.open.length;
+  return `<h2>Home status</h2>
+    <div class="pcards">${cards}</div>${kids ? `<div class="kids">${kids}</div>` : ''}
+    <h3 class="sh">Alerts</h3>
+    ${none ? '<p class="allgood">Nothing to report: every door is closed and nothing needs you.</p>' : ''}
+    ${!none && !d.shown.length ? '<p class="allgood">Nothing on Home right now.</p>' : ''}
+    ${d.shown.map((a) => row(a, a.kept ? 'Kept open' : '')).join('')}
+    ${d.snoozed.length ? `<h3 class="sh">Snoozed<button type="button" class="pillbtn sm" data-act="resume-alerts">Show on Home again</button></h3>${d.snoozed.map((a) => row(a, 'Snoozed')).join('')}` : ''}
+    ${d.open.length ? `<h3 class="sh">Also open</h3>${d.open.map((a) => row(a, 'Not an alert now')).join('')}` : ''}`;
+}
+
 // The Home "More" tile: the actions that left the home screen.
 function moreActionsSheet() {
   openLive(() => {
-    const r = H.robbie(get);
     const festive = get(E.festive);
+    const ac = get(E.aircon);
+    const acOn = ac && !['off', 'unavailable', 'unknown'].includes(ac.state);
+    const acA = ac?.attributes ?? {};
+    const acSub = `${acA.current_temperature != null ? `Room ${acA.current_temperature}°` : 'Room —'}${acOn ? ` · ${ac.state.replace(/_/g, ' ')}${acA.temperature != null ? ` ${acA.temperature}°` : ''}` : ' · off'}`;
+    const fd = H.frontDoor(get);
+    const morning = H.activeScene(get, [E.goodMorning, E.goodEvening, E.goodNight]) === E.goodMorning;
     return `<h2>More actions</h2><div class="acts">
+      ${tile({ act: 'aircon', icon: 'snow', name: 'Living aircon', sub: acSub, on: acOn, off: isUnavailable(ac) })}
+      ${tile({ act: 'front-toggle', icon: fd.unlocked ? 'door' : 'lock', name: 'Front door', sub: fd.label, alert: fd.alert, off: isUnavailable(get(E.frontDoor)), key: 'front-toggle' })}
+      ${tile({ act: 'call', arg: `scene.turn_on|${E.goodMorning}`, icon: 'sun', name: 'Good morning', sub: morning ? 'On' : 'Run scene', on: morning })}
       ${tile({ act: 'toggle', arg: E.festive, icon: 'sparkle', name: 'Festive', sub: festive?.state === 'on' ? 'On' : 'Off', on: festive?.state === 'on', off: isUnavailable(festive) })}
-      ${tile({ act: 'robbie', icon: r.alert ? 'alert' : 'robot', name: 'Robbie', sub: r.label, on: r.on, alert: r.alert })}
       ${tile({ act: 'wifi', icon: 'wifi', name: 'Guest WiFi', sub: 'Show the QR code' })}
       ${tile({ act: 'lost-phone', icon: 'phone', name: 'Lost Phone', sub: 'Ring a phone' })}
-      ${tile({ act: 'media', icon: 'tv', name: 'Media', sub: 'TVs and speakers' })}
-      ${tile({ act: 'aircon', icon: 'snow', name: 'Living Aircon', sub: 'Climate' })}
     </div>`;
   });
+  sheet().classList.add('moresheet');
 }
 
 // Energy at a glance, with the way into the full dashboard.
@@ -949,7 +986,7 @@ async function loadHls() {
   const inline = document.getElementById('hls-src'); // single-file build: base64 text, not parsed until now
   const url = inline
     ? URL.createObjectURL(new Blob([Uint8Array.from(atob(inline.textContent.trim()), (ch) => ch.charCodeAt(0))], { type: 'text/javascript' }))
-    : './vendor/hls.light.min.mjs?v=3';
+    : './vendor/hls.light.min.mjs?v=4';
   hlsLib = (await import(url)).default;
   return hlsLib;
 }

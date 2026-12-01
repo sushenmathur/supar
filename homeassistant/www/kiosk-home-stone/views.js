@@ -1,6 +1,6 @@
 // Sub-views ported from master.yaml (security, lights, homeclimate, living-room, garage, kidsroom,
 // outdoor, laundry, music). Each view: { ids, render(c), actions? }. `c` is the context from app.js.
-import { energyHud } from './energyhud.js?v=3';
+import { energyHud } from './energyhud.js?v=4';
 
 // ---- Shared helpers ----
 const st = (c, id) => c.get(id)?.state;
@@ -147,6 +147,38 @@ export function acMode(state) {
   return m ? { cls: m[0], label: m[1] } : null;
 }
 
+// ---- AC off timer pop-up ----
+const acT = { room: '', preset: '', custom: 60 };
+const isCustom = (o) => /custom/i.test(o ?? '');
+/** Minutes in a preset's words: "30 minutes", "1 hour", "1.5 hours", "2 h", "1 h 30 min", "90 min". null if none. */
+export function acMinutes(opt) {
+  if (!opt || isCustom(opt)) return null;
+  const h = /(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hour|hours)\b/i.exec(opt);
+  const m = /(\d+)\s*(?:m|min|mins|minute|minutes)\b/i.exec(opt);
+  if (!h && !m) return null;
+  return Math.round((h ? parseFloat(h[1]) * 60 : 0) + (m ? Number(m[1]) : 0));
+}
+const durText = (mins) => (mins >= 60 ? `${Math.floor(mins / 60)} h${mins % 60 ? ` ${mins % 60} min` : ''}` : `${mins} min`);
+function acTimerSheet(c) {
+  const opts = (c.get('input_select.ac_timer_preset')?.attributes?.options ?? ['30 minutes', '1 hour', '2 hours', 'Custom']);
+  const seg = (act, items, cur) => `<div class="seg wrap">${items.map(([v, label]) => `<button type="button" data-act="${act}" data-arg="${c.esc(v)}" aria-pressed="${v === cur}"${v === cur ? ' class="on"' : ''}>${c.esc(label)}</button>`).join('')}</div>`;
+  const mins = acMinutes(acT.preset) ?? (isCustom(acT.preset) ? acT.custom : null);
+  const now = Date.now();
+  const running = AC_TIMERS.map(([room, id]) => {
+    const s = c.get(id);
+    const fin = Date.parse(s?.attributes?.finishes_at ?? '');
+    const left = s?.state === 'active' && Number.isFinite(fin) ? Math.max(0, Math.ceil((fin - now) / 60000)) : null;
+    const status = left != null ? `Off in ${durText(left)}` : s?.state === 'paused' ? `Paused · ${c.esc(s.attributes?.remaining ?? '')}` : 'Not set';
+    return `<div class="tmrow${left != null ? ' on' : ''}"><span class="tmname">${c.esc(room)}</span><span class="tmleft num">${status}</span>${left != null || s?.state === 'paused' ? `<button type="button" class="btn ghost sm" data-act="act-cancel" data-arg="${id}">Cancel</button>` : ''}</div>`;
+  }).join('');
+  return `<h2>AC off timer</h2><p>Turns the aircon off when the time runs out.</p>
+    <h3 class="sh">Room</h3>${seg('act-room', AC_TIMERS.map(([r]) => [r, r]), acT.room)}
+    <h3 class="sh">Turn off in</h3>${seg('act-dur', opts.map((o) => [o, o]), acT.preset)}
+    ${isCustom(acT.preset) ? `<div class="tstep"><button type="button" class="tbtn" data-act="act-custom" data-arg="-15" aria-label="15 minutes less">${c.ic('minus')}</button><b class="num">${durText(acT.custom)}</b><button type="button" class="tbtn" data-act="act-custom" data-arg="15" aria-label="15 minutes more">${c.ic('plus')}</button></div>` : ''}
+    <div class="acts"><button class="tile b on" data-act="act-start"${mins == null && !acT.preset ? ' disabled' : ''}>${c.ic('timer')}${mins != null ? `Start: ${c.esc(acT.room)} off in ${durText(mins)}` : 'Start'}</button></div>
+    <h3 class="sh">Timers</h3><div class="tmlist">${running}</div>`;
+}
+
 const homeclimate = {
   ids: [...new Set([...CLIMATE_ROOMS.flatMap((r) => [r[1], r[2]]), ...AVG_SOURCES, ...AC_TIMERS.map((t) => t[1]),
     'input_select.ac_timer_target', 'input_select.ac_timer_preset', 'script.ac_off_timer_start', 'script.ac_off_timer_cancel'])],
@@ -170,19 +202,30 @@ const homeclimate = {
     return head(c, { icon: 'thermo', title: 'Climate', right: `<div class="seg">${right}</div>` }) + cols('repeat(4, minmax(0, 1fr))', rooms);
   },
   actions: {
+    // AC off timer: pick a room and a duration (a preset, or Custom with + and −), then Start. The page starts the
+    // room's timer itself (timer.start with the duration), so presets and custom times both work; the automation
+    // that turns the aircon off when its timer finishes is unchanged. The Room and Duration input_selects are kept
+    // in step so the Lovelace dashboard shows the same choice.
     'ac-timer'(_, c) {
-      const sel = (id, label) => {
-        const s = c.get(id);
-        return `<label class="sub">${label}</label><select data-select="${id}">${(s?.attributes?.options ?? []).map((o) => `<option${o === s.state ? ' selected' : ''}>${c.esc(o)}</option>`).join('')}</select>`;
-      };
-      const running = AC_TIMERS.map(([room, id]) => { const s = c.get(id); return `<span>${room}</span><span>${s?.state === 'active' ? cap(s.attributes.remaining ?? 'Active') : cap(s?.state ?? 'Idle')}</span>`; }).join('');
-      c.openSheet(`<h2>AC off timer</h2>${sel('input_select.ac_timer_target', 'Room')}${sel('input_select.ac_timer_preset', 'Duration')}
-        <div class="acts"><button class="tile b on" data-act="call" data-arg="script.turn_on|script.ac_off_timer_start">${c.ic('timer')}Start</button>
-        <button class="tile b" data-act="call" data-arg="script.turn_on|script.ac_off_timer_cancel">${c.ic('stop')}Cancel</button></div>
-        <h2 style="font-size:16px;margin-top:16px">Running timers</h2><div class="kv" style="margin-top:8px">${running}</div>`, (d) => {
-        d.querySelectorAll('[data-select]').forEach((s) => { s.onchange = () => c.call('input_select', 'select_option', { entity_id: s.dataset.select, option: s.value }); });
-      });
+      const t = c.get('input_select.ac_timer_target'), p = c.get('input_select.ac_timer_preset');
+      acT.room = AC_TIMERS.some(([r]) => r === t?.state) ? t.state : AC_TIMERS[0][0];
+      acT.preset = p?.state ?? '';
+      acT.custom = acT.custom || 60;
+      c.openLive(() => acTimerSheet(c));
     },
+    'act-room'(room, c) { acT.room = room; c.call('input_select', 'select_option', { entity_id: 'input_select.ac_timer_target', option: room }).catch(() => {}); c.rerender(); },
+    'act-dur'(opt, c) { acT.preset = opt; c.call('input_select', 'select_option', { entity_id: 'input_select.ac_timer_preset', option: opt }).catch(() => {}); c.rerender(); },
+    'act-custom'(step, c) { acT.custom = Math.min(720, Math.max(15, acT.custom + Number(step))); c.rerender(); },
+    'act-start'(_, c) {
+      const id = AC_TIMERS.find(([r]) => r === acT.room)?.[1];
+      const mins = acMinutes(acT.preset) ?? (isCustom(acT.preset) ? acT.custom : null);
+      if (!id) return;
+      // A preset we can't read (an unusual wording): fall back to the dashboard's own script.
+      if (mins == null) { c.call('script', 'turn_on', { entity_id: 'script.ac_off_timer_start' }).catch(() => {}); return; }
+      const hh = String(Math.floor(mins / 60)).padStart(2, '0'), mm = String(mins % 60).padStart(2, '0');
+      c.call('timer', 'start', { entity_id: id, duration: `${hh}:${mm}:00` }).catch(() => {});
+    },
+    'act-cancel'(id, c) { c.call('timer', 'cancel', { entity_id: id }).catch(() => {}); },
   },
 };
 
@@ -295,6 +338,7 @@ const garage = {
 };
 
 // ---- Kids rooms ----
+const kidTemp = (c, id) => { const v = num(c, id); return v === null ? valueText(c, id) : `${v.toFixed(1)}°`; };
 function kidPanel(c, { title, icon, chips, camera, climate }) {
   return panel(c, { title, icon, cls: 'fill kid', body: `<div class="seg">${chips}</div>${camImg(c, camera, title)}${climateBlock(c, climate, ['cool', 'heat', 'off'])}` });
 }
@@ -304,14 +348,14 @@ const kidsroom = {
     'input_boolean.shanaya_motion_detected', 'camera.shanaya_cam_live_view', 'climate.shanaya_room'],
   render(c) {
     const samar = kidPanel(c, { title: 'Samar Room', icon: 'kids', camera: 'camera.aarlo_samar_cam', climate: 'climate.samar_room',
-      chips: chip(c, { icon: 'thermo', text: valueText(c, 'sensor.aarlo_temperature_samar_cam') })
+      chips: chip(c, { icon: 'thermo', text: kidTemp(c, 'sensor.aarlo_temperature_samar_cam') })
         + chip(c, { icon: 'eye', text: on(c, 'binary_sensor.samar_room_occupancy_new') ? 'In room' : 'Empty', on: on(c, 'binary_sensor.samar_room_occupancy_new') })
         + chip(c, { icon: 'moon', text: 'Night light', on: on(c, 'light.aarlo_samar_cam'), act: 'toggle', arg: 'light.aarlo_samar_cam' })
         + chip(c, { icon: 'lamp', text: `Lamp ${on(c, 'light.tall_lamp') ? 'on' : 'off'}`, on: on(c, 'light.tall_lamp'), act: 'toggle', arg: 'light.tall_lamp' })
         + chip(c, { icon: 'music', text: `Noise ${st(c, 'media_player.aarlo_samar_cam') === 'playing' ? 'on' : 'off'}`, on: st(c, 'media_player.aarlo_samar_cam') === 'playing' }) });
     const shanaya = kidPanel(c, { title: 'Shanaya Room', icon: 'kids', camera: 'camera.shanaya_cam_live_view', climate: 'climate.shanaya_room',
-      chips: chip(c, { icon: 'thermo', text: valueText(c, 'sensor.shanayaroomtemp_temperature') })
-        + chip(c, { icon: 'eye', text: on(c, 'binary_sensor.shanaya_presence_sensor_presence') ? 'Present' : 'Empty', on: on(c, 'binary_sensor.shanaya_presence_sensor_presence') })
+      chips: chip(c, { icon: 'thermo', text: kidTemp(c, 'sensor.shanayaroomtemp_temperature') })
+        + chip(c, { icon: 'eye', text: on(c, 'binary_sensor.shanaya_presence_sensor_presence') ? 'In room' : 'Empty', on: on(c, 'binary_sensor.shanaya_presence_sensor_presence') })
         + chip(c, { icon: 'kids', text: `Occupancy ${on(c, 'input_boolean.shanaya_motion_detected') ? 'on' : 'off'}`, on: on(c, 'input_boolean.shanaya_motion_detected'), act: 'toggle', arg: 'input_boolean.shanaya_motion_detected' }) });
     return head(c, { icon: 'kids', title: 'Kids Rooms' }) + cols('repeat(2, minmax(0, 1fr))', samar + shanaya);
   },

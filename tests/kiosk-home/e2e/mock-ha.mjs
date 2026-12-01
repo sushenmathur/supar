@@ -92,7 +92,7 @@ for (const id of ['button.robbie_kitchen_clean', 'button.robbie_media_clean', 'b
 
 // ---- Sub-view entities ----
 set('light.hallway_light', 'off'); set('light.corridor_light', 'off'); set('light.dining_light', 'off'); set('light.sonoff_1000dbd8b7', 'off');
-set('scene.good_evening', 'x'); set('switch.festive_lights', 'off');
+set('scene.good_evening', 'x'); set('scene.good_morning', 'x'); set('switch.festive_lights', 'off');
 set('sensor.living_room_inside_temperature', '25.8', { unit_of_measurement: '°C' }); set('sensor.bedroom_roomtemp_temperature', '24.1', { unit_of_measurement: '°C' });
 set('sensor.bedroom_temperature_temperature', '24.0', { unit_of_measurement: '°C' }); set('sensor.aarlo_temperature_samar_cam', '23.4', { unit_of_measurement: '°C' });
 set('sensor.shanayaroomtemp_temperature', '22.9', { unit_of_measurement: '°C' });
@@ -296,6 +296,7 @@ wss.on('connection', (ws) => {
         const d = (days, h, m) => { const t = new Date(NOW_MS()); t.setDate(t.getDate() + days); t.setHours(h, m, 0, 0); return t.toISOString(); };
         const day = (days) => { const t = new Date(NOW_MS()); t.setDate(t.getDate() + days); return t.toISOString().slice(0, 10); };
         return send({ id: msg.id, type: 'event', event: { events: [
+          ...(process.env.MOCK_TODAY_EVENT ? [{ summary: 'School concert', start: new Date(NOW_MS() + 30 * 60000).toISOString(), end: new Date(NOW_MS() + 90 * 60000).toISOString(), location: 'North Lakes State College' }] : []),
           { summary: 'Dental appointment Paro', start: d(1, 14, 40), end: d(1, 15, 30), location: 'Albany Hills Dental Albany Creek' },
           { summary: 'Samar – SportsX Class', start: d(1, 15, 10), end: d(1, 16, 0), location: 'Living Faith Primary School' },
           { summary: 'Bin night', start: day(2), end: day(3) },

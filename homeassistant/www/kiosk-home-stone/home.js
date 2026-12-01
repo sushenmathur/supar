@@ -1,5 +1,5 @@
 // Ports of the hubhome cards' logic (master.yaml). Pure: each function takes `get(id)` → state object.
-import { E, FAV, LIGHT_POOL, LIGHT_META, ROOM_LIGHTS, SECURITY_CONTACTS, MEDIA, MEDIA_PLAYERS, BINS } from './config.js?v=3';
+import { E, FAV, LIGHT_POOL, LIGHT_META, ROOM_LIGHTS, SECURITY_CONTACTS, MEDIA, MEDIA_PLAYERS, BINS } from './config.js?v=4';
 
 const st = (get, id) => get(id)?.state;
 const on = (get, id) => st(get, id) === 'on';
@@ -95,12 +95,39 @@ export function activeScene(get, ids, now = Date.now(), hours = 8) {
   return best && now - at <= hours * 3600_000 && now >= at - 60_000 ? best : null;
 }
 
+const CONTACT_NAMES = () => ({ [E.garageContact]: 'Garage door', [E.sideContact]: 'Side door', [E.frontContact]: 'Front door',
+  [E.screenContact]: 'Security door', [E.patioContact]: 'Patio door', [E.laundryContact]: 'Laundry door', [E.hallwayContact]: 'Hallway door' });
+
+/** The Home status pop-up: what's on the status card now, what Snooze is hiding, and doors that are open but not an
+ *  alert (the patio in the daytime, say). Each item: { msg, icon, p, id, since (ms), kept }. */
+export function statusDetails(get, now = Date.now()) {
+  const since = (id) => Math.max(0, now - changedAt(get, id));
+  const shown = alerts(get);
+  const snoozing = on(get, E.snooze);
+  const all = alerts((id) => (id === E.snooze ? { entity_id: id, state: 'off' } : get(id)));
+  const key = (a) => `${a.id}|${a.msg}`;
+  const seen = new Set(shown.map(key));
+  const snoozed = snoozing ? all.filter((a) => !seen.has(key(a))) : [];
+  const listed = new Set(all.map((a) => a.id));
+  const names = CONTACT_NAMES();
+  const open = Object.keys(names).filter((id) => on(get, id) && !listed.has(id)).map((id) => ({ id, p: 3, msg: `${names[id]} open`, icon: 'door' }));
+  const add = (a) => ({ ...a, since: since(a.id) });
+  return { shown: shown.map(add), snoozed: snoozed.map(add), open: open.map(add), snoozing };
+}
+
 /** The word under the status lamp. */
 export function levelWord(level) {
   return { calm: 'All clear', note: 'Heads up', warn: 'Needs a look', urgent: 'Act now' }[level] ?? 'All clear';
 }
 
 /** The status card's sentence: when all is calm, who's home and what's powering the house; otherwise the alert. */
+/** Which kids are in their rooms, as the Kids Rooms view shows it: 'Samar in room', 'Shanaya in room',
+ *  'both kids in their rooms', or '' when neither. */
+export function kidsText(get) {
+  const samar = on(get, E.samar), shanaya = on(get, E.shanayaPresence);
+  return samar && shanaya ? 'both kids in their rooms' : samar ? 'Samar in room' : shanaya ? 'Shanaya in room' : '';
+}
+
 export function statusSentence(get, b, people) {
   if (b.level !== 'calm') {
     const lead = /[.!?]$/.test(b.title) ? b.title : `${b.title}.`;
@@ -120,8 +147,11 @@ export function statusSentence(get, b, people) {
   else people_ = `${home.map(where).join(', ')} and ${who.filter((w) => w.place !== 'Home').map(where).join(', ')}`;
   const e = energy(get);
   const power = e.self >= 100 ? 'the sun is running the house' : e.solar.active && e.self > 0 ? `solar is covering ${e.self}% of the house` : 'the house is on the grid';
-  const rest = people_ ? `${people_}, and ${power}.` : `${power[0].toUpperCase()}${power.slice(1)}.`;
-  return { lead: 'All clear.', rest };
+  const kids = kidsText(get);
+  const parts = [people_, kids].filter(Boolean);
+  const rest = parts.length ? `${parts.join(', ')}, and ${power}.` : `${power[0].toUpperCase()}${power.slice(1)}.`;
+  return { lead: 'All clear.', rest: rest[0].toUpperCase() + rest.slice(1) };
+
 }
 
 /** The bins pill under the status lamp: the day before collection and collection day only. */

@@ -1,5 +1,5 @@
 // Page version. Bump with tools/kiosk-test/bump-version.mjs --dir homeassistant/www/kiosk-home-stone
-export const VERSION = '3';
+export const VERSION = '4';
 
 // Entity IDs, taken from the hubhome view in homeassistant/dashboard/master.yaml.
 export const E = {
@@ -27,6 +27,7 @@ export const E = {
   robbieFilter: 'sensor.robbie_filter_time_left',
   goodNight: 'scene.good_night',
   goodEvening: 'scene.good_evening',
+  goodMorning: 'scene.good_morning',
   festive: 'switch.festive_lights',
   announceMessage: 'input_text.announce_message',
   announceSpeaker: 'input_select.announce_speaker',
@@ -59,6 +60,8 @@ export const E = {
   kiaCharger: 'sensor.kia_charger_power',
   shanaya: 'binary_sensor.shanaya_room_occupancy_status',
   samar: 'binary_sensor.samar_room_occupancy_new',
+  // "In room" on the Kids Rooms view and the status card (the mmWave presence sensor, as the view shows it).
+  shanayaPresence: 'binary_sensor.shanaya_presence_sensor_presence',
   bedroomTv: 'switch.bedroom_tv',
 };
 
