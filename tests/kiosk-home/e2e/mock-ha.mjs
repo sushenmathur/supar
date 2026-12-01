@@ -58,6 +58,7 @@ set('media_player.browser_tablet', 'playing', { friendly_name: 'Browser' });
 set('switch.bedroom_tv', 'off');
 set('climate.living_room', 'cool', { hvac_modes: ['off', 'cool', 'heat', 'dry', 'fan_only', 'auto'], hvac_action: 'cooling', temperature: 24, current_temperature: 26, target_temp_step: 0.5, min_temp: 16, max_temp: 30 });
 set('calendar.supar_family', 'off');
+if (!process.env.MOCK_NO_KS_CALENDAR) set('select.kitchen_tab_calendar_view', 'Agenda', { options: ['Agenda', 'Day', 'Week', 'Month'] });
 set('camera.front_door_snapshot_2', 'idle', { entity_picture: '/api/camera_proxy/camera.front_door_snapshot_2?token=secret1' }, 1);
 set('camera.front_door_live_view_2', 'streaming', { entity_picture: '/api/camera_proxy/camera.front_door_live_view_2?token=secret2' });
 set('sensor.washer_current_status', alert ? 'wash' : 'power_off');

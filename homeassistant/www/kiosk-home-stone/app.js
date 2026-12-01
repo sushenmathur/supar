@@ -1,15 +1,15 @@
 // SuPar Home, Soft Stone page for Kiosk Satellite (neumorphic). Boot, rendering, actions and sheets.
 // Built from kiosk-home-glass: same Home Assistant wiring, pop-ups and sub-views; a calmer Home layout.
-import { VERSION, E, PEOPLE, CARS, NAV, ROOM_ROUTES, MORE, MUSIC_PANEL, KS_MUSIC, MEDIA_PLAYERS, THEME, TV_SOURCES, WIFI_QR, LIGHT_META, LIGHT_POOL, SECURITY_CONTACTS, BINS, CAMERA_REFRESH_MS, CONFIRM_WINDOW_MS } from './config.js?v=5';
-import { connect, FatalConnectError, MESSAGES, inKioskSatellite, errorCode } from './connection.js?v=5';
-import { applyEntityDiff, durationSince, isUnavailable, isLocalImage } from './state.js?v=5';
-import * as H from './home.js?v=5';
-import { entitySearchMarkup, mountEntitySearch } from './entity-search.js?v=5';
-import { mountRobbie } from './robbie.js?v=5';
-import { mountPerson, personMarkup } from './person.js?v=5';
-import { injectIcons, ic, weatherArt } from './icons.js?v=5';
-import { VIEWS, viewEntityIds } from './views.js?v=5';
-import { callService as hawsCallService } from './vendor/haws.mjs?v=5';
+import { VERSION, E, PEOPLE, CARS, NAV, ROOM_ROUTES, MORE, MUSIC_PANEL, KS_MUSIC, MEDIA_PLAYERS, THEME, TV_SOURCES, WIFI_QR, LIGHT_META, LIGHT_POOL, SECURITY_CONTACTS, BINS, CAMERA_REFRESH_MS, CONFIRM_WINDOW_MS } from './config.js?v=6';
+import { connect, FatalConnectError, MESSAGES, inKioskSatellite, errorCode } from './connection.js?v=6';
+import { applyEntityDiff, durationSince, isUnavailable, isLocalImage } from './state.js?v=6';
+import * as H from './home.js?v=6';
+import { entitySearchMarkup, mountEntitySearch } from './entity-search.js?v=6';
+import { mountRobbie } from './robbie.js?v=6';
+import { mountPerson, personMarkup } from './person.js?v=6';
+import { injectIcons, ic, weatherArt } from './icons.js?v=6';
+import { VIEWS, viewEntityIds } from './views.js?v=6';
+import { callService as hawsCallService } from './vendor/haws.mjs?v=6';
 
 console.info(`kiosk-home-stone loaded v${VERSION}`);
 
@@ -127,7 +127,7 @@ const regions = {
       const today = start.toLocaleDateString('en-AU', { timeZone: tz }) === new Date().toLocaleDateString('en-AU', { timeZone: tz });
       const day = today ? 'Today' : start.toLocaleDateString('en-AU', { timeZone: tz, weekday: 'short' });
       const date = start.toLocaleDateString('en-AU', { timeZone: tz, day: 'numeric' });
-      return `<button type="button" class="calitem" data-act="calendar"><span class="dd num${today ? ' today' : ''}"><small>${day}</small>${date}</span><span class="ct"><span class="name">${esc(ev.summary)}</span><span class="sub">${esc(time)}</span></span></button>`;
+      return `<button type="button" class="calitem" data-act="calendar" data-hold="act:ks-calendar"><span class="dd num${today ? ' today' : ''}"><small>${day}</small>${date}</span><span class="ct"><span class="name">${esc(ev.summary)}</span><span class="sub">${esc(time)}</span></span></button>`;
     }).join('');
   },
 
@@ -520,6 +520,13 @@ const ACTIONS = {
   'resume-alerts': () => quiet(call('input_boolean', 'turn_off', { entity_id: E.snooze })),
   energy: () => openLive(energySheet),
   calendar: calendarSheet,
+  // Press and hold the calendar: Kiosk Satellite's Week view. Without that entity, the event list instead.
+  'ks-calendar': () => {
+    const s = get(E.ksCalendarView);
+    if (!s || isUnavailable(s)) return calendarSheet();
+    const opt = (s.attributes?.options ?? []).find((o) => /week/i.test(o)) ?? 'Week';
+    quiet(call('select', 'select_option', { entity_id: E.ksCalendarView, option: opt }).catch(() => calendarSheet()));
+  },
   'lost-phone': lostPhoneSheet,
   wifi: () => openSheet(`<h2>Guest WiFi</h2><p>Scan with a phone camera to join.</p><img src="${WIFI_QR}" alt="WiFi QR code" style="display:block;width:280px;height:280px;margin:16px auto 0;background:#fff;border-radius:6px">`),
   robbie: robbieSheet,
@@ -988,7 +995,7 @@ async function loadHls() {
   const inline = document.getElementById('hls-src'); // single-file build: base64 text, not parsed until now
   const url = inline
     ? URL.createObjectURL(new Blob([Uint8Array.from(atob(inline.textContent.trim()), (ch) => ch.charCodeAt(0))], { type: 'text/javascript' }))
-    : './vendor/hls.light.min.mjs?v=5';
+    : './vendor/hls.light.min.mjs?v=6';
   hlsLib = (await import(url)).default;
   return hlsLib;
 }

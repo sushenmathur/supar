@@ -37,6 +37,12 @@ const tokens = () => localStorage.setItem('hassTokens', JSON.stringify({ hassUrl
   check('calendar pop-up lists the events', await open() && /Family calendar/.test(await text('#sheet h2')) && await p.locator('#sheet .evlist .evd').count() >= 2);
   await close();
 
+  // Press and hold the calendar: Kiosk Satellite's Week view.
+  { const bx = await p.locator('#cal .calitem').first().boundingBox();
+    await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.mouse.down(); await sleep(700); await p.mouse.up(); await sleep(300);
+    const lg = await (await fetch(BASE + '/__log')).json();
+    check('holding the calendar opens the kiosk Week view', JSON.stringify(lg.data.at(-1)) === JSON.stringify({ svc: 'select.select_option', data: { entity_id: 'select.kitchen_tab_calendar_view', option: 'Week' } }) && !(await open()), JSON.stringify(lg.data.at(-1))); }
+
   // Bins pill: the day before collection and collection day only.
   check('no bins pill two days out', (await p.locator('#bins').innerHTML()).trim() === '');
   await setState('sensor.general_waste', '1'); await setState('sensor.recycling', '1'); await sleep(500);

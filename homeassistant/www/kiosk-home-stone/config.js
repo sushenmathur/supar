@@ -1,5 +1,5 @@
 // Page version. Bump with tools/kiosk-test/bump-version.mjs --dir homeassistant/www/kiosk-home-stone
-export const VERSION = '5';
+export const VERSION = '6';
 
 // Entity IDs, taken from the hubhome view in homeassistant/dashboard/master.yaml.
 export const E = {
@@ -40,6 +40,9 @@ export const E = {
   tv: 'media_player.tv',
   aircon: 'climate.living_room',
   calendar: 'calendar.supar_family',
+  // Kiosk Satellite's own calendar (Settings > ESPHome, Expose kiosk entities): holding the calendar opens its Week view,
+  // as the Lovelace calendar card's hold action does.
+  ksCalendarView: 'select.kitchen_tab_calendar_view',
   camera: 'camera.front_door_snapshot_2',
   garageCamera: 'camera.garage_live_view',
   cameraLive: 'camera.front_door_live_view_2',
