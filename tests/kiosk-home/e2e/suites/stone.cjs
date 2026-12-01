@@ -25,6 +25,8 @@ const tokens = () => localStorage.setItem('hassTokens', JSON.stringify({ hassUrl
   // Status card: the mock starts with the garage and side door open → urgent, with the alert's buttons.
   check('status card is red for the side door', await p.locator('#statusplate').getAttribute('data-level') === 'urgent' && /Act now/.test(await text('#lvl')));
   check('sentence leads with the alert', /Garage and side doors open\./.test(await text('#banner .lead')), await text('#banner .status'));
+  check('the alert is its own line, the details under it', await p.locator('#banner .status .lead').evaluate((e) => getComputedStyle(e).display === 'block'));
+  check('durations never split', !/\d h \d| \d min/.test((await text('#banner .rest')).replace(/ /g, '~')), await text('#banner .rest'));
   check('alert buttons in the card', await p.locator('#banner [data-act="close-garage"]').count() === 1 && await p.locator('#banner [data-act="keep-side"]').count() === 1);
 
   // Calendar strip: two events, tap for the rest.
@@ -108,6 +110,17 @@ const tokens = () => localStorage.setItem('hassTokens', JSON.stringify({ hassUrl
   n = (await calls()).length;
   await p.locator('#sheet #acTemp').evaluate((r) => { r.value = '22'; r.dispatchEvent(new Event('input')); r.dispatchEvent(new Event('change')); }); await sleep(300);
   check('slider sets the temperature once', (await calls()).at(-1) === 'climate.set_temperature' && (await calls()).length === n + 1 && /22°/.test(await text('#sheet #acTempLabel')));
+  // + taps add up on screen straight away and send a single command once they stop.
+  const before = Number(await p.locator('#sheet #acTemp').inputValue());
+  const step = Number(await p.locator('#sheet .tbtn').last().getAttribute('data-temp'));
+  n = (await calls()).length;
+  for (let i = 0; i < 3; i++) await p.locator('#sheet .tbtn').last().click();
+  const shown = Number(await p.locator('#sheet #acTemp').inputValue());
+  check('+ taps add up at once', Math.abs(shown - (before + 3 * step)) < 1e-6 && (await text('#sheet #acTempLabel')).startsWith(String(shown)), `${before} → ${shown}`);
+  await sleep(1000);
+  check('one set_temperature after the taps', (await calls()).length === n + 1 && (await calls()).at(-1) === 'climate.set_temperature');
+  await p.locator('#sheet .tbtn').first().click(); await sleep(1000);
+  check('− steps down', Math.abs(Number(await p.locator('#sheet #acTemp').inputValue()) - (shown - step)) < 1e-6);
   await close();
 
   // Every sub-view opens from the rail or a route and shows its content, then the home icon comes back.

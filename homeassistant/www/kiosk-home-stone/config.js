@@ -1,5 +1,5 @@
 // Page version. Bump with tools/kiosk-test/bump-version.mjs --dir homeassistant/www/kiosk-home-stone
-export const VERSION = '2';
+export const VERSION = '3';
 
 // Entity IDs, taken from the hubhome view in homeassistant/dashboard/master.yaml.
 export const E = {
@@ -76,7 +76,8 @@ export const CARS = [
     chips: [['value', 'sensor.kia_charger_power', 'Charge power', 'plug'], ['value', 'sensor.kia_last_charge_added', 'Last charge', 'bolt'],
       ['toggle', 'switch.kia_charger', 'Charger', 'plug'], ['onroad', 'input_boolean.kia_onroad', 'On road', 'car'], ['home', 'binary_sensor.kia_at_home', 'Location', 'home']] },
   { name: 'Bluey', brand: 'tesla', logo: '/local/images/teslalogo.png', tracker: 'device_tracker.tesla', battery: 'sensor.sonic_battery', chargingFlag: 'binary_sensor.sonic_charging',
-    onroad: 'input_boolean.tesla_onroad', image: '/api/image/serve/cdd510be49f2493bc87fd540c01cea69/512x512',
+    // imageZoom: the Tesla photo has more empty space round the car than the Kia's, so it's drawn larger on Home.
+    onroad: 'input_boolean.tesla_onroad', image: '/api/image/serve/cdd510be49f2493bc87fd540c01cea69/512x512', imageZoom: 1.45,
     chips: [['value', 'sensor.sonic_range_rated', 'Range', 'gauge'], ['value', 'sensor.bluey_charge_energy_added', 'Last charge', 'bolt'],
       ['lock', 'lock.bluey_lock', 'Lock', 'lock'], ['boot', 'cover.bluey_trunk', 'Boot', 'car'], ['charging', 'binary_sensor.sonic_charging', 'Charger', 'plug']] },
 ];

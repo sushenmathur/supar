@@ -1572,3 +1572,10 @@ body { background-image: none; font-family: var(--font); }
 /* Arm home / Arm away (and every .abtn) stay raised stone in dark mode too. */
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .abtn { background: var(--ground); border: 0; box-shadow: var(--raised-sm); color: var(--ink); } }
 :root[data-theme="dark"] .abtn { background: var(--ground); border: 0; box-shadow: var(--raised-sm); color: var(--ink); }
+
+/* Status: the alert (or "All clear.") is the headline line; the details sit under it, a little smaller. */
+.status { display: block; -webkit-line-clamp: unset; overflow: visible; }
+.status .lead { display: block; font-size: 30px; line-height: 1.15; }
+.status .rest { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 4px; font-size: 22px; line-height: 1.25; font-weight: 800; }
+/* Car photos: scaled from the centre, kept inside the card. */
+.carbtn .cpic { overflow: visible; } .carbtn .carpic { transform-origin: center; }

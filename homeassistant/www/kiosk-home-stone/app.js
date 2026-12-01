@@ -1,15 +1,15 @@
 // SuPar Home, Soft Stone page for Kiosk Satellite (neumorphic). Boot, rendering, actions and sheets.
 // Built from kiosk-home-glass: same Home Assistant wiring, pop-ups and sub-views; a calmer Home layout.
-import { VERSION, E, PEOPLE, CARS, NAV, ROOM_ROUTES, MORE, MUSIC_PANEL, KS_MUSIC, MEDIA_PLAYERS, THEME, TV_SOURCES, WIFI_QR, LIGHT_META, LIGHT_POOL, SECURITY_CONTACTS, BINS, CAMERA_REFRESH_MS, CONFIRM_WINDOW_MS } from './config.js?v=2';
-import { connect, FatalConnectError, MESSAGES, inKioskSatellite, errorCode } from './connection.js?v=2';
-import { applyEntityDiff, durationSince, isUnavailable, isLocalImage } from './state.js?v=2';
-import * as H from './home.js?v=2';
-import { entitySearchMarkup, mountEntitySearch } from './entity-search.js?v=2';
-import { mountRobbie } from './robbie.js?v=2';
-import { mountPerson, personMarkup } from './person.js?v=2';
-import { injectIcons, ic, weatherArt } from './icons.js?v=2';
-import { VIEWS, viewEntityIds } from './views.js?v=2';
-import { callService as hawsCallService } from './vendor/haws.mjs?v=2';
+import { VERSION, E, PEOPLE, CARS, NAV, ROOM_ROUTES, MORE, MUSIC_PANEL, KS_MUSIC, MEDIA_PLAYERS, THEME, TV_SOURCES, WIFI_QR, LIGHT_META, LIGHT_POOL, SECURITY_CONTACTS, BINS, CAMERA_REFRESH_MS, CONFIRM_WINDOW_MS } from './config.js?v=3';
+import { connect, FatalConnectError, MESSAGES, inKioskSatellite, errorCode } from './connection.js?v=3';
+import { applyEntityDiff, durationSince, isUnavailable, isLocalImage } from './state.js?v=3';
+import * as H from './home.js?v=3';
+import { entitySearchMarkup, mountEntitySearch } from './entity-search.js?v=3';
+import { mountRobbie } from './robbie.js?v=3';
+import { mountPerson, personMarkup } from './person.js?v=3';
+import { injectIcons, ic, weatherArt } from './icons.js?v=3';
+import { VIEWS, viewEntityIds } from './views.js?v=3';
+import { callService as hawsCallService } from './vendor/haws.mjs?v=3';
 
 console.info(`kiosk-home-stone loaded v${VERSION}`);
 
@@ -140,7 +140,7 @@ const regions = {
     return CARS.map((c, i) => {
       const l = H.carLabel(get, c);
       const sub = [l.place, l.charging ? 'charging' : null].filter(Boolean).join(' · ');
-      const pic = c.image ? `<img class="carpic" src="${esc(c.image)}" alt="" onerror="this.remove()">` : carBadge(c);
+      const pic = c.image ? `<img class="carpic" src="${esc(c.image)}" alt="" onerror="this.remove()"${c.imageZoom ? ` style="transform:scale(${Number(c.imageZoom)})"` : ''}>` : carBadge(c);
       return `<button type="button" class="carbtn${l.charging ? ' on' : ''}" data-act="car" data-arg="${i}"><span class="cpic">${pic}</span><span class="ctx"><span class="crow"><span class="name">${esc(c.name)}</span><span class="pc num">${l.pct !== null ? `${l.pct}%` : '—'}</span></span><span class="sub">${esc(sub)}</span><i class="bar" style="--v:${l.pct ?? 0}%"></i></span></button>`;
     }).join('');
   },
@@ -160,7 +160,8 @@ const regions = {
       + ctl(btn.keepSide, 'keep-side', 'Keep side open', keepOn(E.keepSide))
       + ctl(btn.snooze, 'snooze', 'Snooze 30 min')
       + ctl(btn.endQuiet, 'end-quiet', 'End quiet hour');
-    return `<p class="status"><span class="lead">${esc(say.lead)}</span> <span class="rest">${esc(say.rest)}</span></p>${buttons ? `<div class="acts">${buttons}</div>` : ''}`;
+    const keep = (t) => t.replace(/(\d+)\s+(h|min|mins|hr|hrs|days?|°)\b/g, '$1\u00a0$2').replace(/(\d\u00a0h)\s+(\d)/g, '$1\u00a0$2').replace(/\b(For|for)\s+(\d)/g, '$1\u00a0$2');
+    return `<p class="status"><span class="lead">${esc(say.lead)}</span> <span class="rest">${esc(keep(say.rest))}</span></p>${buttons ? `<div class="acts">${buttons}</div>` : ''}`;
   },
 
   // Bins under the status lamp: the day before collection, and collection day. Nothing on other days.
@@ -292,7 +293,7 @@ function renderAll() {
       personSheet?.update();
       robbiePanel?.update();
       const ac = get(E.aircon)?.attributes, r = sheet().querySelector('#acTemp');
-      if (r && ac?.temperature != null && document.activeElement !== r && Number(r.value) !== ac.temperature) {
+      if (r && ac?.temperature != null && document.activeElement !== r && Date.now() > acHeld && Number(r.value) !== ac.temperature) {
         r.value = ac.temperature; sheet().querySelector('#acTempLabel').textContent = `${ac.temperature}°`;
       }
     }
@@ -877,6 +878,7 @@ function robbieSheet() {
   }, { closeButton: false });
 }
 
+let acHeld = 0; // the aircon slider keeps a local change this long before HA's value wins again
 function airconSheet() {
   const draw = () => {
     const ac = get(E.aircon);
@@ -892,19 +894,26 @@ function airconSheet() {
   };
   openSheet(draw(), function wire(d) {
     d.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => quiet(call('climate', 'set_hvac_mode', { entity_id: E.aircon, hvac_mode: b.dataset.mode })); });
+    // The slider is the page's copy of the target: +/- and dragging change it straight away (taps add up),
+    // and one set_temperature goes to Home Assistant once they stop. Until HA reports back, the page keeps it.
+    const r = d.querySelector('#acTemp');
+    const show = () => { d.querySelector('#acTempLabel').textContent = `${r.value}°`; };
+    let timer = 0;
+    const send = (wait) => {
+      acHeld = Date.now() + 5000;
+      clearTimeout(timer);
+      timer = setTimeout(() => quiet(call('climate', 'set_temperature', { entity_id: E.aircon, temperature: Number(r.value) })), wait);
+    };
     d.querySelectorAll('[data-temp]').forEach((b) => {
       b.onclick = () => {
-        const a = get(E.aircon)?.attributes ?? {};
-        if (a.temperature == null) return;
-        const v = Math.min(a.max_temp ?? 32, Math.max(a.min_temp ?? 16, Math.round((a.temperature + Number(b.dataset.temp)) * 10) / 10));
-        quiet(call('climate', 'set_temperature', { entity_id: E.aircon, temperature: v }));
+        if (!r || r.disabled) return;
+        const v = Math.min(Number(r.max), Math.max(Number(r.min), Math.round((Number(r.value) + Number(b.dataset.temp)) * 10) / 10));
+        r.value = String(v); show(); send(700);
       };
     });
-    // The slider shows the value while dragging and sets it once, when released.
-    const r = d.querySelector('#acTemp');
     if (r) {
-      r.oninput = () => { d.querySelector('#acTempLabel').textContent = `${r.value}°`; };
-      r.onchange = () => quiet(call('climate', 'set_temperature', { entity_id: E.aircon, temperature: Number(r.value) }));
+      r.oninput = () => { show(); acHeld = Date.now() + 5000; };
+      r.onchange = () => send(0);
     }
   });
 }
@@ -940,7 +949,7 @@ async function loadHls() {
   const inline = document.getElementById('hls-src'); // single-file build: base64 text, not parsed until now
   const url = inline
     ? URL.createObjectURL(new Blob([Uint8Array.from(atob(inline.textContent.trim()), (ch) => ch.charCodeAt(0))], { type: 'text/javascript' }))
-    : './vendor/hls.light.min.mjs?v=2';
+    : './vendor/hls.light.min.mjs?v=3';
   hlsLib = (await import(url)).default;
   return hlsLib;
 }
