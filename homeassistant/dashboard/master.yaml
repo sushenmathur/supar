@@ -3011,10 +3011,8 @@ views:
                   - switch.bedroom_tv
                 label: |
                   [[[
-                    const skip = variables.skip || [], names = variables.names || {}, sw = variables.switches || {};
-                    const playing = Object.values(states).filter(e =>
-                      e.entity_id.startsWith('media_player.') && e.state === 'playing' &&
-                      !skip.some(s => e.entity_id.startsWith(s)))
+                    const names = variables.names || {}, sw = variables.switches || {};
+                    const playing = (variables.players || []).map(id => states[id]).filter(e => e && e.state === 'playing')
                       .map(e => names[e.entity_id] || e.attributes.friendly_name || e.entity_id);
                     const on = Object.entries(sw).filter(([id, s]) =>
                       states[id]?.state === 'on' && states[s.player]?.state !== 'playing').map(([id, s]) => s.name);
@@ -3228,16 +3226,21 @@ views:
                     - media_player.home_speakers_2
                     - media_player.bluey_media_player
                     - media_player.stremio_mathur_sushen_gmail_com_stremio
+                  players:
+                    - media_player.tv
+                    - media_player.media_apple_tv
+                    - media_player.hubs_bedroom_apple_tv
+                    - media_player.bedroom_apple_tv
+                    - media_player.spotify
+                    - media_player.bedroom_google_tv
                   switches:
                     switch.bedroom_tv:
                       name: Bedroom TV
                       player: media_player.hubs_bedroom_apple_tv
                   force_on: |
                     [[[
-                      const skip = variables.skip || [], sw = variables.switches || {};
-                      return Object.values(states).some(e =>
-                          e.entity_id.startsWith('media_player.') && e.state === 'playing' &&
-                          !skip.some(s => e.entity_id.startsWith(s)))
+                      const sw = variables.switches || {};
+                      return (variables.players || []).some(id => states[id]?.state === 'playing')
                         || Object.keys(sw).some(id => states[id]?.state === 'on');
                     ]]]
       - type: grid
