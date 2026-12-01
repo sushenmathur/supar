@@ -1,15 +1,15 @@
 // SuPar Home, Soft Stone page for Kiosk Satellite (neumorphic). Boot, rendering, actions and sheets.
 // Built from kiosk-home-glass: same Home Assistant wiring, pop-ups and sub-views; a calmer Home layout.
-import { VERSION, E, PEOPLE, CARS, NAV, ROOM_ROUTES, MORE, MUSIC_PANEL, KS_MUSIC, MEDIA_PLAYERS, THEME, TV_SOURCES, WIFI_QR, LIGHT_META, LIGHT_POOL, SECURITY_CONTACTS, BINS, CAMERA_REFRESH_MS, CONFIRM_WINDOW_MS } from './config.js?v=6';
-import { connect, FatalConnectError, MESSAGES, inKioskSatellite, errorCode } from './connection.js?v=6';
-import { applyEntityDiff, durationSince, isUnavailable, isLocalImage } from './state.js?v=6';
-import * as H from './home.js?v=6';
-import { entitySearchMarkup, mountEntitySearch } from './entity-search.js?v=6';
-import { mountRobbie } from './robbie.js?v=6';
-import { mountPerson, personMarkup } from './person.js?v=6';
-import { injectIcons, ic, weatherArt } from './icons.js?v=6';
-import { VIEWS, viewEntityIds } from './views.js?v=6';
-import { callService as hawsCallService } from './vendor/haws.mjs?v=6';
+import { VERSION, E, PEOPLE, CARS, NAV, ROOM_ROUTES, MORE, MUSIC_PANEL, KS_MUSIC, MEDIA_PLAYERS, THEME, TV_SOURCES, WIFI_QR, LIGHT_META, LIGHT_POOL, SECURITY_CONTACTS, BINS, CAMERA_REFRESH_MS, CONFIRM_WINDOW_MS } from './config.js?v=7';
+import { connect, FatalConnectError, MESSAGES, inKioskSatellite, errorCode } from './connection.js?v=7';
+import { applyEntityDiff, durationSince, isUnavailable, isLocalImage } from './state.js?v=7';
+import * as H from './home.js?v=7';
+import { entitySearchMarkup, mountEntitySearch } from './entity-search.js?v=7';
+import { mountRobbie } from './robbie.js?v=7';
+import { mountPerson, personMarkup } from './person.js?v=7';
+import { injectIcons, ic, weatherArt } from './icons.js?v=7';
+import { VIEWS, viewEntityIds } from './views.js?v=7';
+import { callService as hawsCallService } from './vendor/haws.mjs?v=7';
 
 console.info(`kiosk-home-stone loaded v${VERSION}`);
 
@@ -995,7 +995,7 @@ async function loadHls() {
   const inline = document.getElementById('hls-src'); // single-file build: base64 text, not parsed until now
   const url = inline
     ? URL.createObjectURL(new Blob([Uint8Array.from(atob(inline.textContent.trim()), (ch) => ch.charCodeAt(0))], { type: 'text/javascript' }))
-    : './vendor/hls.light.min.mjs?v=6';
+    : './vendor/hls.light.min.mjs?v=7';
   hlsLib = (await import(url)).default;
   return hlsLib;
 }
