@@ -53,3 +53,8 @@ test('stone: page version is consistent and no token or HA address is in the fol
     assert.doesNotMatch(src, /eyJ[A-Za-z0-9_-]{20,}\.|https?:\/\/(?!www\.w3\.org)[a-z0-9.-]+:8123/i, `${f} contains a token or HA URL`);
   }
 });
+
+test('stone: temperatures round to the nearest half degree', () => {
+  assert.deepEqual([26.89, 25.14, 24.8, 26.3, 26.25, 25, 22.5].map(S.halfDeg), ['27', '25', '25', '26.5', '26.5', '25', '22.5']);
+  assert.equal(S.halfDeg('unavailable'), '');
+});

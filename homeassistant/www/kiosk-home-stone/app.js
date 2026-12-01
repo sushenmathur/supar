@@ -1,15 +1,15 @@
 // SuPar Home, Soft Stone page for Kiosk Satellite (neumorphic). Boot, rendering, actions and sheets.
 // Built from kiosk-home-glass: same Home Assistant wiring, pop-ups and sub-views; a calmer Home layout.
-import { VERSION, E, PEOPLE, CARS, NAV, ROOM_ROUTES, MORE, MUSIC_PANEL, KS_MUSIC, MEDIA_PLAYERS, THEME, TV_SOURCES, WIFI_QR, LIGHT_META, LIGHT_POOL, SECURITY_CONTACTS, BINS, CAMERA_REFRESH_MS, CONFIRM_WINDOW_MS } from './config.js?v=4';
-import { connect, FatalConnectError, MESSAGES, inKioskSatellite, errorCode } from './connection.js?v=4';
-import { applyEntityDiff, durationSince, isUnavailable, isLocalImage } from './state.js?v=4';
-import * as H from './home.js?v=4';
-import { entitySearchMarkup, mountEntitySearch } from './entity-search.js?v=4';
-import { mountRobbie } from './robbie.js?v=4';
-import { mountPerson, personMarkup } from './person.js?v=4';
-import { injectIcons, ic, weatherArt } from './icons.js?v=4';
-import { VIEWS, viewEntityIds } from './views.js?v=4';
-import { callService as hawsCallService } from './vendor/haws.mjs?v=4';
+import { VERSION, E, PEOPLE, CARS, NAV, ROOM_ROUTES, MORE, MUSIC_PANEL, KS_MUSIC, MEDIA_PLAYERS, THEME, TV_SOURCES, WIFI_QR, LIGHT_META, LIGHT_POOL, SECURITY_CONTACTS, BINS, CAMERA_REFRESH_MS, CONFIRM_WINDOW_MS } from './config.js?v=5';
+import { connect, FatalConnectError, MESSAGES, inKioskSatellite, errorCode } from './connection.js?v=5';
+import { applyEntityDiff, durationSince, isUnavailable, isLocalImage } from './state.js?v=5';
+import * as H from './home.js?v=5';
+import { entitySearchMarkup, mountEntitySearch } from './entity-search.js?v=5';
+import { mountRobbie } from './robbie.js?v=5';
+import { mountPerson, personMarkup } from './person.js?v=5';
+import { injectIcons, ic, weatherArt } from './icons.js?v=5';
+import { VIEWS, viewEntityIds } from './views.js?v=5';
+import { callService as hawsCallService } from './vendor/haws.mjs?v=5';
 
 console.info(`kiosk-home-stone loaded v${VERSION}`);
 
@@ -293,7 +293,7 @@ function renderAll() {
       robbiePanel?.update();
       const ac = get(E.aircon)?.attributes, r = sheet().querySelector('#acTemp');
       if (r && ac?.temperature != null && document.activeElement !== r && Date.now() > acHeld && Number(r.value) !== ac.temperature) {
-        r.value = ac.temperature; sheet().querySelector('#acTempLabel').textContent = `${ac.temperature}°`;
+        r.value = ac.temperature; sheet().querySelector('#acTempLabel').textContent = `${H.halfDeg(ac.temperature)}°`;
       }
     }
     // A live sheet (cars, light details) re-renders with state, like a region.
@@ -857,7 +857,7 @@ function moreActionsSheet() {
     const ac = get(E.aircon);
     const acOn = ac && !['off', 'unavailable', 'unknown'].includes(ac.state);
     const acA = ac?.attributes ?? {};
-    const acSub = `${acA.current_temperature != null ? `Room ${acA.current_temperature}°` : 'Room —'}${acOn ? ` · ${ac.state.replace(/_/g, ' ')}${acA.temperature != null ? ` ${acA.temperature}°` : ''}` : ' · off'}`;
+    const acSub = `${acA.current_temperature != null ? `Room ${H.halfDeg(acA.current_temperature)}°` : 'Room —'}${acOn ? ` · ${ac.state.replace(/_/g, ' ')}${acA.temperature != null ? ` ${H.halfDeg(acA.temperature)}°` : ''}` : ' · off'}`;
     const fd = H.frontDoor(get);
     const morning = H.activeScene(get, [E.goodMorning, E.goodEvening, E.goodNight]) === E.goodMorning;
     return `<h2>More actions</h2><div class="acts">
@@ -920,11 +920,13 @@ function airconSheet() {
   const draw = () => {
     const ac = get(E.aircon);
     const a = ac?.attributes ?? {};
-    const modes = a.hvac_modes ?? ['off', 'cool', 'heat', 'auto'];
+    const ORDER = ['off', 'cool', 'heat', 'dry', 'fan_only', 'heat_cool', 'auto'];
+    const NAMES = { off: 'Off', cool: 'Cool', heat: 'Heat', dry: 'Dry', fan_only: 'Fan', heat_cool: 'Heat/cool', auto: 'Auto' };
+    const modes = [...(a.hvac_modes ?? ['off', 'cool', 'heat', 'auto'])].sort((x, y) => (ORDER.indexOf(x) + 1 || 99) - (ORDER.indexOf(y) + 1 || 99));
     const step = a.target_temp_step ?? 0.5;
     const min = a.min_temp ?? 16, max = a.max_temp ?? 32, t = a.temperature ?? Math.round((min + max) / 2);
-    return `<h2>Aircon</h2><p>Room ${a.current_temperature ?? '—'}° · target <b id="acTempLabel" class="num">${a.temperature ?? '—'}°</b></p>
-      <div class="acts">${modes.map((m) => `<button class="tile b${ac?.state === m ? ' on' : ''}" data-mode="${m}" aria-pressed="${ac?.state === m}">${esc(m.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase()))}</button>`).join('')}</div>
+    return `<h2>Aircon</h2><p>Room ${a.current_temperature != null ? H.halfDeg(a.current_temperature) : '—'}° · target <b id="acTempLabel" class="num">${a.temperature != null ? H.halfDeg(a.temperature) : '—'}°</b></p>
+      <div class="acts">${modes.map((m) => `<button class="tile b${ac?.state === m ? ' on' : ''}" data-mode="${m}" aria-pressed="${ac?.state === m}">${esc(NAMES[m] ?? m.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase()))}</button>`).join('')}</div>
       <div class="tslide"><button class="tbtn" data-temp="${-step}" aria-label="Cooler">${ic('minus')}</button>
         <span class="tbar"><input type="range" id="acTemp" min="${min}" max="${max}" step="${step}" value="${t}" aria-label="Target temperature"${a.temperature == null ? ' disabled' : ''}><span class="tscale num"><span>${min}°</span><span>${max}°</span></span></span>
         <button class="tbtn" data-temp="${step}" aria-label="Warmer">${ic('plus')}</button></div>`;
@@ -986,7 +988,7 @@ async function loadHls() {
   const inline = document.getElementById('hls-src'); // single-file build: base64 text, not parsed until now
   const url = inline
     ? URL.createObjectURL(new Blob([Uint8Array.from(atob(inline.textContent.trim()), (ch) => ch.charCodeAt(0))], { type: 'text/javascript' }))
-    : './vendor/hls.light.min.mjs?v=4';
+    : './vendor/hls.light.min.mjs?v=5';
   hlsLib = (await import(url)).default;
   return hlsLib;
 }

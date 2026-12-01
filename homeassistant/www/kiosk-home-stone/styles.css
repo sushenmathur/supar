@@ -1674,3 +1674,8 @@ body { background-image: none; font-family: var(--font); }
 .sheet .tmrow .tmname { flex: 1; font-weight: 800; } .sheet .tmrow .tmleft { color: var(--ink-2); font-weight: 700; }
 .sheet .tmrow.on { box-shadow: var(--raised-sm); } .sheet .tmrow.on .tmleft { color: var(--accent-warm); }
 .sheet .tmrow .btn.sm { min-height: 44px; padding: 0 14px; border: 0; box-shadow: var(--raised-sm); }
+
+/* Aircon modes: the same order in every room, an even three-column grid of equal buttons. */
+.clim .seg.modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.clim .seg.modes button { min-width: 0; min-height: 48px; padding: 0 6px; justify-content: center; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14.5px; }
+.clim .seg.modes button.cur { background: var(--accent); color: var(--accent-ink); box-shadow: var(--raised-sm); }

@@ -1,5 +1,5 @@
 // Ports of the hubhome cards' logic (master.yaml). Pure: each function takes `get(id)` → state object.
-import { E, FAV, LIGHT_POOL, LIGHT_META, ROOM_LIGHTS, SECURITY_CONTACTS, MEDIA, MEDIA_PLAYERS, BINS } from './config.js?v=4';
+import { E, FAV, LIGHT_POOL, LIGHT_META, ROOM_LIGHTS, SECURITY_CONTACTS, MEDIA, MEDIA_PLAYERS, BINS } from './config.js?v=5';
 
 const st = (get, id) => get(id)?.state;
 const on = (get, id) => st(get, id) === 'on';
@@ -113,6 +113,14 @@ export function statusDetails(get, now = Date.now()) {
   const open = Object.keys(names).filter((id) => on(get, id) && !listed.has(id)).map((id) => ({ id, p: 3, msg: `${names[id]} open`, icon: 'door' }));
   const add = (a) => ({ ...a, since: since(a.id) });
   return { shown: shown.map(add), snoozed: snoozed.map(add), open: open.map(add), snoozing };
+}
+
+/** A temperature to the nearest half degree, as text: 26.89 → "27", 25.3 → "25.5", 24.8 → "25". '' if not a number. */
+export function halfDeg(v) {
+  const n = typeof v === 'number' ? v : parseFloat(v);
+  if (!Number.isFinite(n)) return '';
+  const r = Math.round(n * 2) / 2;
+  return Number.isInteger(r) ? String(r) : r.toFixed(1);
 }
 
 /** The word under the status lamp. */

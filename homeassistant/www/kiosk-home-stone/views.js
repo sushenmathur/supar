@@ -1,6 +1,6 @@
 // Sub-views ported from master.yaml (security, lights, homeclimate, living-room, garage, kidsroom,
 // outdoor, laundry, music). Each view: { ids, render(c), actions? }. `c` is the context from app.js.
-import { energyHud } from './energyhud.js?v=4';
+import { energyHud } from './energyhud.js?v=5';
 
 // ---- Shared helpers ----
 const st = (c, id) => c.get(id)?.state;
@@ -106,26 +106,29 @@ const CLIMATE_ROOMS = [
 const AVG_SOURCES = ['sensor.living_room_inside_temperature', 'sensor.aarlo_temperature_samar_cam', 'sensor.shanayaroomtemp_temperature', 'sensor.bedroom_temperature_temperature'];
 const AC_TIMERS = [['Living AC', 'timer.ac_off_living'], ['Bedroom AC', 'timer.ac_off_bedroom'], ['Samar Room AC', 'timer.ac_off_samar'], ['Shanaya Room AC', 'timer.ac_off_shanaya']];
 
+const MODE_ORDER = ['off', 'cool', 'heat', 'dry', 'fan_only', 'heat_cool', 'auto'];
+const MODE_LABEL = { off: 'Off', cool: 'Cool', heat: 'Heat', dry: 'Dry', fan_only: 'Fan', heat_cool: 'Heat/cool', auto: 'Auto' };
+const sortModes = (list) => [...list].sort((a, b) => (MODE_ORDER.indexOf(a) + 1 || 99) - (MODE_ORDER.indexOf(b) + 1 || 99));
 function climateBlock(c, climateId, modes = null) {
   const s = c.get(climateId);
   const a = s?.attributes ?? {};
   const range = a.temperature == null && a.target_temp_low != null;
   const target = a.temperature;
-  const list = modes ?? a.hvac_modes ?? ['off', 'cool', 'heat'];
+  const list = sortModes(modes ?? a.hvac_modes ?? ['off', 'cool', 'heat']);
   const unav = c.isUnavailable(s);
   return `<div class="clim">
     <div class="kv"><span>Aircon</span><span>${unav ? 'Unavailable' : cap(a.hvac_action ?? s.state)}</span></div>
     <div class="temprow">${range || unav ? `<span class="sub">${range ? `${a.target_temp_low}–${a.target_temp_high}°` : '—'}</span>` : `
       <button class="sq b" data-act="temp" data-arg="${climateId}|-1" aria-label="Cooler">${c.ic('minus')}</button>
-      <span class="big num">${target ?? '—'}°</span>
+      <span class="big num">${target != null ? c.H.halfDeg(target) : '—'}°</span>
       <button class="sq b" data-act="temp" data-arg="${climateId}|1" aria-label="Warmer">${c.ic('plus')}</button>`}</div>
-    <div class="seg">${list.map((m) => `<button class="${s?.state === m ? 'cur' : ''}" data-act="call" data-arg="climate.set_hvac_mode|${climateId}|${JSON.stringify({ hvac_mode: m }).replace(/"/g, '&quot;')}"${unav ? ' disabled' : ''}>${cap(m)}</button>`).join('')}</div></div>`;
+    <div class="seg modes">${list.map((m) => `<button class="${s?.state === m ? 'cur' : ''}" aria-pressed="${s?.state === m}" data-act="call" data-arg="climate.set_hvac_mode|${climateId}|${JSON.stringify({ hvac_mode: m }).replace(/"/g, '&quot;')}"${unav ? ' disabled' : ''}>${MODE_LABEL[m] ?? cap(m)}</button>`).join('')}</div></div>`;
 }
 
 export function averageTemp(values) {
   const v = values.filter((x) => Number.isFinite(x));
   if (!v.length) return null;
-  return Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10;
+  return Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 2) / 2;
 }
 
 export function acTimerText(timers, now = Date.now()) {
@@ -195,8 +198,8 @@ const homeclimate = {
       const target = c.get(climate)?.attributes?.temperature;
       return panel(c, {
         title: name, icon: 'thermo', cls: mode ? `ac ac-${mode.cls}` : '',
-        sub: mode ? `<span class="acmode">${mode.label}${target != null ? ` · ${target}°` : ''}</span>` : '',
-        body: `${mode ? '<span class="haze" aria-hidden="true"></span>' : ''}<div class="big num" style="font-size:52px">${num(c, sensor) ?? '—'}<small style="font-size:22px">°</small></div><span class="sub">Room temperature</span>${climateBlock(c, climate)}`,
+        sub: mode ? `<span class="acmode">${mode.label}${target != null ? ` · ${c.H.halfDeg(target)}°` : ''}</span>` : '',
+        body: `${mode ? '<span class="haze" aria-hidden="true"></span>' : ''}<div class="big num" style="font-size:52px">${num(c, sensor) != null ? c.H.halfDeg(num(c, sensor)) : '—'}<small style="font-size:22px">°</small></div><span class="sub">Room temperature</span>${climateBlock(c, climate)}`,
       });
     }).join('');
     return head(c, { icon: 'thermo', title: 'Climate', right: `<div class="seg">${right}</div>` }) + cols('repeat(4, minmax(0, 1fr))', rooms);
@@ -338,7 +341,7 @@ const garage = {
 };
 
 // ---- Kids rooms ----
-const kidTemp = (c, id) => { const v = num(c, id); return v === null ? valueText(c, id) : `${v.toFixed(1)}°`; };
+const kidTemp = (c, id) => { const v = num(c, id); return v === null ? valueText(c, id) : `${c.H.halfDeg(v)}°`; };
 function kidPanel(c, { title, icon, chips, camera, climate }) {
   return panel(c, { title, icon, cls: 'fill kid', body: `<div class="seg">${chips}</div>${camImg(c, camera, title)}${climateBlock(c, climate, ['cool', 'heat', 'off'])}` });
 }
