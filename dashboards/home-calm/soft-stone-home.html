@@ -206,12 +206,12 @@ h2 button:active { box-shadow: var(--pressed-sm); }
 
 /* status plate with its indicator lamp: the signature */
 .statusplate { left: 152px; top: 32px; width: 752px; height: 260px; padding: 28px 30px 20px 28px; display: grid; grid-template-columns: 96px 1fr; column-gap: 26px; }
-.lampwell { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; box-shadow: var(--pressed); }
-.jewel { width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #c9f3d9, var(--ok) 70%); box-shadow: 0 0 22px 4px color-mix(in srgb, var(--ok) 55%, transparent); transition: background .5s, box-shadow .5s; }
+.lampwell { width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; box-shadow: var(--pressed); }
+.jewel { width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #c9f3d9, var(--ok) 70%); box-shadow: 0 0 22px 4px color-mix(in srgb, var(--ok) 55%, transparent); transition: background .5s, box-shadow .5s; }
 :root[data-level="warn"] .jewel { background: radial-gradient(circle at 35% 30%, #ffe4b0, #e48a14 70%); box-shadow: 0 0 26px 6px rgba(228, 138, 20, .55); }
 :root[data-level="urgent"] .jewel { background: radial-gradient(circle at 35% 30%, #ffc4bb, #d8392b 70%); box-shadow: 0 0 30px 8px rgba(216, 57, 43, .55); animation: pulse 1.6s ease-in-out 3; }
 @keyframes pulse { 50% { box-shadow: 0 0 10px 2px rgba(216, 57, 43, .35); } }
-.lvl { grid-column: 1; text-align: center; margin-top: 12px; font-size: 13px; font-weight: 800; color: var(--ink-2); }
+.lvl { grid-column: 1; text-align: center; margin-top: 8px; font-size: 13px; font-weight: 800; color: var(--ink-2); }
 .say { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .status { margin: 0; font-size: 30px; line-height: 1.16; font-weight: 800; letter-spacing: -.02em; text-wrap: balance; align-self: start; }
 .status .lead { font-weight: 900; }
@@ -284,7 +284,7 @@ h2 button:active { box-shadow: var(--pressed-sm); }
 .irow .btn { min-height: 48px; padding: 0 16px; font-size: 15px; border-radius: 24px; }
 .irow.alert { background: var(--alert-bg, #c2382b); color: #fff; } .irow.alert .ic, .irow.alert small { color: #fff; }
 .irow.alert .btn { background: rgba(255, 255, 255, .2); color: #fff; box-shadow: none; }
-.cal { margin-top: auto; display: grid; grid-template-columns: auto 1fr 1fr; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.cal { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .cal > * { min-width: 0; }
 .calitem { overflow: hidden; display: flex; align-items: center; gap: 12px; text-align: left; min-height: 52px; border-radius: 18px; }
 .calitem .dd { width: 48px; height: 48px; border-radius: 14px; box-shadow: var(--pressed-sm); display: grid; place-items: center; align-content: center; font-weight: 900; font-size: 18px; line-height: 1; flex: none; }
@@ -293,13 +293,14 @@ h2 button:active { box-shadow: var(--pressed-sm); }
 .calitem > span:last-child { min-width: 0; }
 .calitem .w { color: var(--ink-2); font-size: 13px; font-weight: 700; }
 .calitem:active { box-shadow: var(--pressed-sm); }
-.binbar { width: 236px; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 8px 16px 8px 10px; border-radius: 22px; box-shadow: var(--pressed-sm); text-align: left; }
+.lampcol { display: flex; flex-direction: column; align-items: center; height: 100%; }
+.binbar { margin-top: auto; width: 116px; display: grid; justify-items: center; gap: 3px; padding: 7px 8px; border-radius: 18px; box-shadow: var(--raised-sm); text-align: center; }
+.binbar:active { box-shadow: var(--pressed-sm); }
 .binbar[hidden] { display: none; }
-.binbar .bimgs { display: flex; gap: 2px; } .binbar .wbin { width: 26px; height: 32px; }
-.binbar > span:last-child { min-width: 0; } .binbar b, .binbar small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.binbar b { font-size: 15px; font-weight: 900; } .binbar small { color: var(--ink-2); font-size: 12.5px; font-weight: 700; }
+.binbar .bimgs { display: flex; gap: 3px; } .binbar .wbin { width: 21px; height: 26px; }
+.binbar b { display: block; font-size: 13.5px; font-weight: 900; line-height: 1.2; }
+.binbar small { display: none; }
 .binbar[data-level="due"] b { color: var(--warn); } .binbar[data-level="out"] b { color: var(--ok); }
-.cal:has(.binbar[hidden]) { grid-template-columns: 1fr 1fr; } .cal:has(.binbar[hidden]) .calitem b { max-width: 230px; }
 .info { display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 20px; text-align: left; font-weight: 900; font-size: 15.5px; }
 .info:active { box-shadow: var(--pressed-sm); }
 .info .ic { color: var(--ink-2); }
@@ -342,7 +343,7 @@ input[type=range] { box-shadow: var(--pressed-sm); }
   </nav>
 
   <section class="plate statusplate" aria-live="polite">
-    <div><div class="lampwell"><span class="jewel"></span></div><div class="lvl" data-level-word></div></div>
+    <div class="lampcol"><div class="lampwell"><span class="jewel"></span></div><div class="lvl" data-level-word></div><button class="binbar" type="button" data-bins hidden></button></div>
     <div class="say"><p class="status" data-status></p>
     <div class="acts"><button class="hero-act" type="button" data-status-act data-confirm="status" hidden><svg class="ic"><use href="#i-check"/></svg><span></span></button><span class="more-acts" data-status-more></span></div>
     <div class="cal" data-cal></div></div>
@@ -992,7 +993,7 @@ wire();
 <script>
 document.getElementById('cam').innerHTML = camArt().replace(/^<svg[^>]*>|<\/svg>$/g, '');
 document.querySelector('[data-carplate]').innerHTML = HOME.cars.map((c) => `<button class="carbtn" type="button" data-open="car" data-arg="${c.name}">${carArt(c)}<b>${c.name}</b><span class="pc">${c.charge}%</span><small>${c.where} · ${c.state}</small><i class="bar" style="--v:${c.charge}%"></i></button>`).join('');
-document.querySelector('[data-cal]').innerHTML = `<button class="binbar" type="button" data-bins hidden></button>` + HOME.calendar.slice(0, 2).map((c) => `<button class="calitem" type="button" data-open="calendar"><span class="dd"><small>${c.day}</small>${c.date}</span><span><b>${c.title}</b><span class="w">${c.when.split(' · ')[0]}</span></span></button>`).join('');
+document.querySelector('[data-cal]').innerHTML = HOME.calendar.slice(0, 2).map((c) => `<button class="calitem" type="button" data-open="calendar"><span class="dd"><small>${c.day}</small>${c.date}</span><span><b>${c.title}</b><span class="w">${c.when.split(' · ')[0]}</span></span></button>`).join('');
 render();
 </script>
 </body>
