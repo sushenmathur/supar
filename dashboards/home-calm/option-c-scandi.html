@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Nordic Paper</title>
+<link rel="stylesheet" href="base.css">
+<style>
+@font-face { font-family: "Instrument Sans"; font-weight: 400 700; font-display: swap; src: url("fonts/instrument-sans-latin.woff2") format("woff2"); }
+@font-face { font-family: "Instrument Serif"; font-weight: 400; font-display: swap; src: url("fonts/instrument-serif-400-latin.woff2") format("woff2"); }
+:root {
+  --font: "Instrument Sans", system-ui, sans-serif; --serif: "Instrument Serif", Georgia, serif;
+  --page: #e9e2d7;
+  --bg: #f4efe7; --bg-solid: #f4efe7;
+  --ink: #24201c; --ink-2: #675e54; --line: #d9cfc1; --line-strong: #24201c;
+  --accent: #b5732f; --on-accent: #fff; --glow: #f2b25c; --warn: #9a5e0b; --urgent: #ad3a26; --ok: #47745a; --ok-soft: rgba(71, 116, 90, .12);
+  --chip: #ebe4d9; --row: transparent; --track: #d9cfc1; --knob: #fff;
+  --sheet-bg: #f7f3ec; --sheet-border: 1px solid var(--line); --sheet-shadow: 0 30px 80px -30px rgba(50, 35, 20, .35); --sheet-radius: 8px;
+  --row-radius: 0; --btn-radius: 4px; --scrim: rgba(36, 32, 28, .2); --on-lead: #fff;
+  --sheet-title-font: 400 36px/1.05 var(--serif);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --page: #171513; --bg: #1f1c19; --bg-solid: #1f1c19; --ink: #efe8dc; --ink-2: #ab9f91; --line: #3a352f; --line-strong: #efe8dc;
+  --accent: #e3a458; --on-accent: #1f1c19; --glow: #f5b866; --warn: #f0b562; --urgent: #f08a76; --ok: #8fc5a2; --ok-soft: rgba(143, 197, 162, .12);
+  --chip: #2a2622; --track: #3a352f; --knob: #efe8dc; --sheet-bg: #24211d; --sheet-shadow: 0 30px 80px -30px rgba(0, 0, 0, .7); --scrim: rgba(0, 0, 0, .4); --on-lead: #1f1c19;
+} }
+:root[data-theme="dark"] {
+  --page: #171513; --bg: #1f1c19; --bg-solid: #1f1c19; --ink: #efe8dc; --ink-2: #ab9f91; --line: #3a352f; --line-strong: #efe8dc;
+  --accent: #e3a458; --on-accent: #1f1c19; --glow: #f5b866; --warn: #f0b562; --urgent: #f08a76; --ok: #8fc5a2; --ok-soft: rgba(143, 197, 162, .12);
+  --chip: #2a2622; --track: #3a352f; --knob: #efe8dc; --sheet-bg: #24211d; --sheet-shadow: 0 30px 80px -30px rgba(0, 0, 0, .7); --scrim: rgba(0, 0, 0, .4); --on-lead: #1f1c19;
+}
+.ic { stroke-width: 1.5; }
+
+/* header and the ceiling rule the lamps hang from */
+.top { position: absolute; left: 56px; right: 56px; top: 26px; height: 56px; display: flex; align-items: center; gap: 36px; }
+.brand { font: 400 30px/1 var(--serif); letter-spacing: -.01em; margin-right: auto; }
+.brand em { font-style: italic; color: var(--ink-2); }
+.nav { display: flex; gap: 4px; }
+.nav button { height: 52px; padding: 0 14px; font-size: 16px; color: var(--ink-2); position: relative; }
+.nav button:hover { color: var(--ink); }
+.nav button[aria-current] { color: var(--ink); }
+.nav button[aria-current]::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 8px; height: 2px; background: var(--accent); }
+.iconbtn { width: 52px; height: 52px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; }
+.ceiling { position: absolute; left: 56px; right: 56px; top: 96px; height: 1px; background: var(--line-strong); opacity: .85; }
+
+/* left: the sentence, actions and a plain ledger */
+.hero { position: absolute; left: 56px; top: 132px; width: 590px; }
+.status { margin: 0; font: 400 54px/1.04 var(--serif); letter-spacing: -.01em; text-wrap: balance; }
+.status .lead { font-style: italic; transition: color .5s; }
+.hero-act { margin-top: 18px; min-height: 52px; padding: 0 20px; border-radius: 4px; background: var(--lead-ink); color: var(--on-lead); font-weight: 600; font-size: 16px; display: inline-flex; align-items: center; gap: 10px; }
+.hero-act[hidden] { display: none; }
+.hero-act.armed { background: var(--ink); color: var(--bg); }
+.actions { position: absolute; left: 56px; top: 410px; width: 590px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.act { height: 56px; display: flex; align-items: center; justify-content: center; gap: 9px; border: 1px solid var(--line); border-radius: 4px; font-weight: 600; font-size: 15.5px; transition: background .2s, border-color .2s; }
+.act .ic { width: 20px; height: 20px; color: var(--ink-2); }
+.act:hover { border-color: var(--ink-2); }
+.act.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); } .act.on .ic { color: var(--on-accent); }
+.act.armed { background: var(--ink); color: var(--bg); border-color: var(--ink); } .act.armed .ic { color: var(--bg); }
+.ledger { position: absolute; left: 56px; top: 494px; width: 590px; border-bottom: 1px solid var(--line); }
+.ledger button { width: 100%; height: 56px; display: grid; grid-template-columns: 150px 1fr 20px; align-items: center; border-top: 1px solid var(--line); text-align: left; font-size: 17px; }
+.ledger .k { color: var(--ink-2); font-size: 15px; }
+.ledger .v { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+.ledger .chev { width: 16px; height: 16px; color: var(--ink-2); }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+.home .dot { background: var(--ok); }
+.ledger button:hover .chev { color: var(--ink); }
+
+/* right: the lamp row, the signature */
+.lamps { position: absolute; left: 700px; right: 56px; top: 96px; height: 230px; display: grid; grid-template-columns: repeat(6, 1fr); }
+.light { position: relative; display: flex; flex-direction: column; align-items: center; height: 100%; padding: 0; }
+.light svg.pend { width: 88px; height: 168px; overflow: visible; }
+.pend .cord { stroke: var(--ink); stroke-width: 1.1; }
+.pend .shade { fill: var(--bg); stroke: var(--ink); stroke-width: 1.6; transition: fill .45s ease, stroke .45s ease; }
+.pend .bulb { fill: var(--line); transition: fill .3s; }
+.pend .pool { fill: url(#pool); opacity: 0; transition: opacity .6s ease; }
+.light.on .shade { fill: var(--accent); stroke: var(--accent); }
+.light.on .bulb { fill: #fff6df; }
+.light.on .pool { opacity: calc(.35 + var(--b) * .65); }
+.light .nm { margin-top: auto; font-weight: 600; font-size: 15px; }
+.light .st { font-size: 13.5px; color: var(--ink-2); }
+.light.on .st { color: var(--accent); font-weight: 600; }
+.light:active .shade { transform: translateY(2px); }
+
+.clock { position: absolute; left: 700px; right: 56px; top: 350px; display: flex; align-items: flex-end; gap: 22px; text-align: left; border-top: 1px solid var(--line); padding-top: 16px; }
+.clock .t { font: 400 92px/.85 var(--serif); letter-spacing: -.02em; }
+.clock .t small { font: 500 20px var(--font); color: var(--ink-2); margin-left: 6px; letter-spacing: 0; }
+.clock .meta { display: grid; gap: 4px; padding-bottom: 4px; font-size: 16px; }
+.clock .meta > span { display: flex; align-items: center; gap: 8px; color: var(--ink-2); }
+.clock .meta b { font-weight: 600; color: var(--ink); }
+.cam { position: absolute; left: 700px; right: 56px; top: 494px; height: 252px; overflow: hidden; border-radius: 2px; padding: 0; }
+.cam .cam-art { width: 100%; height: 100%; display: block; }
+.camcap { position: absolute; left: 700px; right: 56px; top: 752px; display: flex; justify-content: space-between; font-size: 14px; color: var(--ink-2); }
+.camcap b { color: var(--ink); font-weight: 600; }
+
+/* pop-up: paper card, ruled rows */
+.row { border-top: 1px solid var(--line); padding: 10px 4px; }
+.rows.two { column-gap: 28px; row-gap: 0; }
+.rows:not(.two) { gap: 0; }
+.row b { font-weight: 600; }
+.sheet .x { background: transparent; border: 1px solid var(--line); }
+.btn { background: transparent; border: 1px solid var(--line); font-weight: 600; }
+.btn.primary { background: var(--ink); border-color: var(--ink); }
+.seg { background: transparent; border: 1px solid var(--line); }
+.seg button[aria-checked=true] { background: var(--ink); color: var(--bg); box-shadow: none; }
+.np .art { border: 1px solid var(--line); background: transparent; }
+.thermo b { font: 400 88px/1 var(--serif); }
+.flow b { font: 400 34px/1 var(--serif); }
+.toast { border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <header class="top">
+    <div class="brand">SuPar <em>Home</em></div>
+    <nav class="nav" aria-label="Views">
+      <button type="button" aria-current="page">Home</button>
+      <button type="button" data-open="rooms">Rooms</button>
+      <button type="button" data-open="lights">Lights</button>
+      <button type="button" data-open="climate">Climate</button>
+      <button type="button" data-open="alarm">Security</button>
+      <button type="button" data-open="media">Music</button>
+      <button type="button" data-open="more">More</button>
+    </nav>
+    <button class="iconbtn" type="button" data-open="search" aria-label="Search"><svg class="ic"><use href="#i-search"/></svg></button>
+  </header>
+  <div class="ceiling" aria-hidden="true"></div>
+
+  <section class="hero" aria-live="polite">
+    <p class="status" data-status></p>
+    <button class="hero-act" type="button" data-status-act data-confirm="status" hidden><svg class="ic"><use href="#i-check"/></svg><span></span></button>
+  </section>
+
+  <div class="actions" role="group" aria-label="Quick actions">
+    <button class="act" type="button" data-confirm="goodnight"><svg class="ic"><use href="#i-moon"/></svg><span>Good night</span></button>
+    <button class="act" type="button" data-act="festive" data-toggle-festive><svg class="ic"><use href="#i-sparkle"/></svg>Festive</button>
+    <button class="act" type="button" data-open="announce"><svg class="ic"><use href="#i-megaphone"/></svg>Announce</button>
+    <button class="act" type="button" data-open="more"><svg class="ic"><use href="#i-grid"/></svg>More</button>
+  </div>
+
+  <div class="ledger">
+    <button type="button" data-person="sushen" data-open="people"><span class="k">Sushen</span><span class="v"><i class="dot"></i><span class="where"></span></span><svg class="ic chev"><use href="#i-chevron"/></svg></button>
+    <button type="button" data-person="paro" data-open="people"><span class="k">Paro</span><span class="v"><i class="dot"></i><span class="where"></span></span><svg class="ic chev"><use href="#i-chevron"/></svg></button>
+    <button type="button" data-open="alarm"><span class="k">Alarm</span><span class="v" data-alarm></span><svg class="ic chev"><use href="#i-chevron"/></svg></button>
+    <button type="button" data-open="energy"><span class="k">Solar</span><span class="v"><span><span data-solar></span>, exporting <span data-export></span></span></span><svg class="ic chev"><use href="#i-chevron"/></svg></button>
+    <button type="button" data-open="calendar"><span class="k">Next up</span><span class="v">Swim class, Wed 4:30 pm</span><svg class="ic chev"><use href="#i-chevron"/></svg></button>
+  </div>
+
+  <div class="lamps" data-lamps aria-label="Favourite lights"></div>
+
+  <button class="clock" type="button" data-open="time" aria-label="Time and weather">
+    <span class="t"><span data-clock>4:18</span><small data-ampm>pm</small></span>
+    <span class="meta"><b data-date></b><span><svg class="ic" style="width:20px;height:20px"><use href="#i-cloudsun"/></svg><span><span data-temp></span> <span data-weather></span>, Griffin</span></span></span>
+  </button>
+  <button class="cam" type="button" data-open="camera" aria-label="Front door camera"><svg class="cam-art" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#cam"/></svg></button>
+  <div class="camcap"><span><b>Front door</b> · updated 4:18 pm</span><span>Sample image</span></div>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <g id="cam"></g>
+  <linearGradient id="pool" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--glow)" stop-opacity=".75"/><stop offset=".6" stop-color="var(--glow)" stop-opacity=".18"/><stop offset="1" stop-color="var(--glow)" stop-opacity="0"/></linearGradient>
+</defs></svg>
+<script src="shared.js"></script>
+<script>
+document.getElementById('cam').innerHTML = camArt().replace(/^<svg[^>]*>|<\/svg>$/g, '');
+// Each favourite light hangs at its own height, with its own shade.
+const SHADES = {
+  kitchen: '<path class="shade" d="M-26 24C-26 6-14 0 0 0s26 6 26 24z"/><circle class="bulb" cx="0" cy="27" r="5"/>',
+  dining: '<path class="shade" d="M-34 16-9 0h18l25 16z"/><circle class="bulb" cx="0" cy="19" r="4.5"/>',
+  bedroom: '<circle class="shade" cx="0" cy="17" r="17"/><circle class="bulb" cx="0" cy="17" r="5"/>',
+  lamp: '<path class="shade" d="M-8 0h16l14 30h-44z"/><circle class="bulb" cx="0" cy="33" r="4.5"/>',
+  corridor: '<rect class="shade" x="-11" y="0" width="22" height="32" rx="2"/><circle class="bulb" cx="0" cy="35" r="4"/>',
+  hallway: '<path class="shade" d="M-6 0h12c0 10 18 13 18 27h-48c0-14 18-17 18-27z"/><circle class="bulb" cx="0" cy="30" r="4.5"/>',
+};
+const H = { kitchen: 24, dining: 16, bedroom: 30, lamp: 30, corridor: 32, hallway: 27 };
+const W = { kitchen: 26, dining: 34, bedroom: 15, lamp: 22, corridor: 11, hallway: 24 };
+const DROP = { kitchen: 46, dining: 72, bedroom: 30, lamp: 60, corridor: 40, hallway: 80 };
+document.querySelector('[data-lamps]').innerHTML = HOME.lights.filter((l) => l.fav).map((l) => `
+  <button class="light" data-light="${l.id}" type="button" aria-pressed="false" aria-label="${l.name}">
+    <svg class="pend" viewBox="-44 0 88 168" aria-hidden="true">
+      <path class="pool" d="M${-W[l.id] * .8} ${DROP[l.id] + H[l.id]}h${W[l.id] * 1.6}l22 70h${-(W[l.id] * 1.6 + 44)}z"/>
+      <line class="cord" x1="0" y1="0" x2="0" y2="${DROP[l.id]}"/>
+      <g transform="translate(0 ${DROP[l.id]})">${SHADES[l.id]}</g>
+    </svg>
+    <span class="nm">${l.short}</span><span class="st">Off</span>
+  </button>`).join('');
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Soft Stone</title>
+<link rel="stylesheet" href="base.css">
+<style>
+@font-face { font-family: "Nunito"; font-weight: 200 1000; font-display: swap; src: url("fonts/nunito-latin.woff2") format("woff2"); }
+:root {
+  --font: "Nunito", system-ui, sans-serif;
+  --page: #d9cfc4;
+  --bg: #e9e1d7; --bg-solid: #e9e1d7;
+  --ink: #3a2f27; --ink-2: #66574b; --line: rgba(110, 85, 60, .16);
+  --accent: #d77a1f; --on-accent: #fff; --warn: #b2650b; --urgent: #bf3a2e; --ok: #2f7a52; --ok-soft: rgba(47, 122, 82, .14);
+  --hi: rgba(255, 255, 255, .9); --lo: rgba(146, 120, 94, .42);
+  --raised: -7px -7px 16px var(--hi), 8px 8px 18px var(--lo);
+  --raised-sm: -4px -4px 9px var(--hi), 5px 5px 11px var(--lo);
+  --pressed: inset 5px 5px 11px var(--lo), inset -5px -5px 11px var(--hi);
+  --pressed-sm: inset 3px 3px 6px var(--lo), inset -3px -3px 6px var(--hi);
+  --chip: var(--bg); --row: var(--bg); --track: rgba(146, 120, 94, .25);
+  --sheet-bg: #ece5dc; --sheet-shadow: -12px -12px 30px rgba(255, 255, 255, .6), 24px 30px 60px rgba(90, 65, 40, .38); --sheet-radius: 36px;
+  --scrim: rgba(120, 95, 70, .22); --on-lead: #fff; --knob: #f4eee7;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --page: #1d1916; --bg: #2a241f; --bg-solid: #2a241f; --ink: #f0e7dd; --ink-2: #b9a99b; --line: rgba(255, 230, 205, .1);
+  --accent: #f0a04b; --on-accent: #2a241f; --warn: #f3b562; --urgent: #ff8b7b; --ok: #84d2a3; --ok-soft: rgba(132, 210, 163, .14);
+  --hi: rgba(255, 236, 214, .065); --lo: rgba(0, 0, 0, .55); --track: rgba(0, 0, 0, .35);
+  --sheet-bg: #2d2722; --sheet-shadow: -10px -10px 30px rgba(255, 236, 214, .04), 24px 30px 60px rgba(0, 0, 0, .6); --scrim: rgba(0, 0, 0, .4); --on-lead: #2a241f; --knob: #4a4039;
+} }
+:root[data-theme="dark"] {
+  --page: #1d1916; --bg: #2a241f; --bg-solid: #2a241f; --ink: #f0e7dd; --ink-2: #b9a99b; --line: rgba(255, 230, 205, .1);
+  --accent: #f0a04b; --on-accent: #2a241f; --warn: #f3b562; --urgent: #ff8b7b; --ok: #84d2a3; --ok-soft: rgba(132, 210, 163, .14);
+  --hi: rgba(255, 236, 214, .065); --lo: rgba(0, 0, 0, .55); --track: rgba(0, 0, 0, .35);
+  --sheet-bg: #2d2722; --sheet-shadow: -10px -10px 30px rgba(255, 236, 214, .04), 24px 30px 60px rgba(0, 0, 0, .6); --scrim: rgba(0, 0, 0, .4); --on-lead: #2a241f; --knob: #4a4039;
+}
+.ic { stroke-width: 2; }
+.plate { position: absolute; border-radius: 30px; background: var(--bg); box-shadow: var(--raised); }
+.well { box-shadow: var(--pressed); background: var(--bg); }
+h2 { margin: 0; font-size: 16px; font-weight: 800; color: var(--ink-2); display: flex; justify-content: space-between; align-items: center; }
+h2 button { color: var(--ink); font-weight: 800; font-size: 15px; height: 44px; padding: 0 16px; border-radius: 22px; box-shadow: var(--raised-sm); }
+h2 button:active { box-shadow: var(--pressed-sm); }
+
+/* rail */
+.rail { left: 24px; top: 24px; bottom: 24px; width: 96px; border-radius: 48px; display: flex; flex-direction: column; align-items: center; padding: 18px 0; gap: 6px; }
+.mono { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 22px; letter-spacing: -.04em; box-shadow: var(--pressed-sm); margin-bottom: 12px; color: var(--accent); }
+.rail button { width: 76px; height: 70px; border-radius: 24px; display: grid; place-items: center; align-content: center; gap: 3px; font-size: 12.5px; font-weight: 800; color: var(--ink-2); transition: box-shadow .25s, color .25s; }
+.rail button[aria-current] { box-shadow: var(--pressed-sm); color: var(--accent); }
+.rail button:active { box-shadow: var(--pressed-sm); }
+.rail .push { margin-top: auto; }
+
+/* status plate with its indicator lamp: the signature */
+.statusplate { left: 152px; top: 32px; width: 752px; height: 228px; padding: 30px 34px 26px 30px; display: grid; grid-template-columns: 96px 1fr; column-gap: 26px; }
+.lampwell { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; box-shadow: var(--pressed); }
+.jewel { width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #c9f3d9, var(--ok) 70%); box-shadow: 0 0 22px 4px color-mix(in srgb, var(--ok) 55%, transparent); transition: background .5s, box-shadow .5s; }
+:root[data-level="warn"] .jewel { background: radial-gradient(circle at 35% 30%, #ffe4b0, #e48a14 70%); box-shadow: 0 0 26px 6px rgba(228, 138, 20, .55); }
+:root[data-level="urgent"] .jewel { background: radial-gradient(circle at 35% 30%, #ffc4bb, #d8392b 70%); box-shadow: 0 0 30px 8px rgba(216, 57, 43, .55); animation: pulse 1.6s ease-in-out 3; }
+@keyframes pulse { 50% { box-shadow: 0 0 10px 2px rgba(216, 57, 43, .35); } }
+.lvl { grid-column: 1; text-align: center; margin-top: 12px; font-size: 13px; font-weight: 800; color: var(--ink-2); }
+.say { display: flex; flex-direction: column; gap: 14px; }
+.status { margin: 0; font-size: 34px; line-height: 1.16; font-weight: 800; letter-spacing: -.02em; text-wrap: balance; align-self: start; }
+.status .lead { font-weight: 900; }
+.hero-act { align-self: flex-start; min-height: 54px; padding: 0 22px; border-radius: 28px; background: var(--lead-ink); color: var(--on-lead); font-weight: 900; font-size: 16px; display: inline-flex; align-items: center; gap: 10px; box-shadow: var(--raised-sm); }
+.hero-act[hidden] { display: none; }
+.hero-act.armed { box-shadow: var(--pressed-sm); background: var(--ink); color: var(--bg); }
+
+.clockplate { left: 936px; top: 32px; width: 320px; height: 228px; padding: 26px 30px; display: flex; flex-direction: column; text-align: left; }
+.clockplate .t { font-size: 80px; font-weight: 300; line-height: .95; letter-spacing: -.045em; }
+.clockplate .t small { font-size: 22px; font-weight: 800; letter-spacing: 0; color: var(--ink-2); margin-left: 6px; }
+.clockplate .d { color: var(--ink-2); font-weight: 700; font-size: 16px; margin-top: 6px; }
+.clockplate .wx { margin-top: auto; display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; padding-top: 14px; border-top: 1px solid var(--line); }
+.clockplate .wx small { color: var(--ink-2); font-weight: 700; font-size: 15px; }
+
+/* lights: six round push buttons */
+.lightplate { left: 152px; top: 292px; width: 624px; height: 236px; padding: 22px 26px; display: flex; flex-direction: column; gap: 14px; }
+.lights { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.light { display: grid; justify-items: center; gap: 4px; text-align: center; padding-top: 6px; }
+.light .lamp { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; box-shadow: var(--raised-sm); color: var(--ink-2); transition: box-shadow .25s, color .25s; margin-bottom: 8px; }
+.light .lamp .ic { width: 28px; height: 28px; transition: filter .3s; }
+.light.on .lamp { box-shadow: var(--pressed); color: var(--accent); }
+.light.on .lamp .ic { filter: drop-shadow(0 0 calc(4px + var(--b) * 8px) rgba(240, 150, 50, .85)); }
+.light:active .lamp { box-shadow: var(--pressed-sm); }
+.light .nm { font-weight: 800; font-size: 15px; white-space: nowrap; }
+.light .st { font-size: 13.5px; color: var(--ink-2); font-weight: 700; }
+.light.on .st { color: var(--ink); }
+
+.camwell { position: absolute; left: 808px; top: 292px; width: 448px; height: 236px; border-radius: 30px; padding: 10px; box-shadow: var(--raised); background: var(--bg); text-align: left; }
+.camwell .screen { position: relative; display: block; height: 100%; border-radius: 22px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
+.camwell .cam-art { width: 100%; height: 100%; display: block; }
+.camwell .cap { position: absolute; left: 14px; bottom: 12px; padding: 8px 14px; border-radius: 16px; background: rgba(30, 22, 16, .55); color: #fff; font-weight: 800; font-size: 15px; }
+.camwell .cap small { font-weight: 600; opacity: .85; margin-left: 6px; }
+
+/* bottom row */
+.peopleplate { left: 152px; top: 560px; width: 300px; height: 216px; padding: 22px 24px; display: grid; gap: 10px; align-content: start; }
+.person { display: flex; align-items: center; gap: 14px; min-height: 68px; text-align: left; }
+.avatar { position: relative; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; font-weight: 900; box-shadow: var(--pressed-sm); color: var(--ink-2); }
+.person.home .avatar { color: var(--ink); }
+.avatar::after { content: ""; position: absolute; right: 0; bottom: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--track); }
+.person.home .avatar::after { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+.person b { display: block; font-size: 18px; font-weight: 900; } .person .where { color: var(--ink-2); font-weight: 700; font-size: 14.5px; }
+
+.actplate { left: 484px; top: 560px; width: 520px; height: 216px; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; flex: 1; }
+.act { display: flex; align-items: center; gap: 12px; padding: 0 16px 0 10px; border-radius: 26px; box-shadow: var(--raised-sm); font-weight: 900; font-size: 16px; text-align: left; transition: box-shadow .2s, color .2s; }
+.act .ico { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; box-shadow: var(--pressed-sm); color: var(--ink-2); flex: none; }
+.act small { display: block; color: var(--ink-2); font-weight: 700; font-size: 13px; }
+.act:active, .act.on { box-shadow: var(--pressed-sm); }
+.act.on .ico { color: var(--accent); }
+.act.armed { box-shadow: var(--pressed-sm); color: var(--urgent); }
+
+.infoplate { left: 1036px; top: 560px; width: 220px; height: 216px; padding: 14px; display: grid; gap: 6px; }
+.info { display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 20px; text-align: left; font-weight: 900; font-size: 15.5px; }
+.info:active { box-shadow: var(--pressed-sm); }
+.info .ic { color: var(--ink-2); }
+.info small { display: block; font-weight: 700; color: var(--ink-2); font-size: 13px; }
+
+/* pop-up in the same material */
+.sheet .x { box-shadow: var(--raised-sm); }
+.row { box-shadow: var(--raised-sm); }
+.row.tap:active { box-shadow: var(--pressed-sm); }
+.switch { box-shadow: var(--pressed-sm); background: var(--bg); }
+.switch.on { background: var(--accent); }
+.btn { box-shadow: var(--raised-sm); background: var(--bg); font-weight: 800; }
+.btn:active { box-shadow: var(--pressed-sm); }
+.btn.primary { background: var(--accent); color: var(--on-accent); }
+.seg { box-shadow: var(--pressed-sm); background: var(--bg); }
+.seg button[aria-checked=true] { background: var(--bg); box-shadow: var(--raised-sm); color: var(--accent); }
+.field input { box-shadow: var(--pressed-sm); border: 0; }
+.np .art { box-shadow: var(--pressed); }
+input[type=range] { box-shadow: var(--pressed-sm); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <nav class="plate rail" aria-label="Views">
+    <div class="mono" aria-label="SuPar Home">Sp</div>
+    <button type="button" aria-current="page"><svg class="ic"><use href="#i-home"/></svg>Home</button>
+    <button type="button" data-open="rooms"><svg class="ic"><use href="#i-rooms"/></svg>Rooms</button>
+    <button type="button" data-open="lights"><svg class="ic"><use href="#i-bulb"/></svg>Lights</button>
+    <button type="button" data-open="climate"><svg class="ic"><use href="#i-thermo"/></svg>Climate</button>
+    <button type="button" data-open="alarm"><svg class="ic"><use href="#i-shield"/></svg>Security</button>
+    <button type="button" data-open="media"><svg class="ic"><use href="#i-music"/></svg>Music</button>
+    <button type="button" data-open="more"><svg class="ic"><use href="#i-more"/></svg>More</button>
+    <button class="push" type="button" data-open="search"><svg class="ic"><use href="#i-search"/></svg>Search</button>
+  </nav>
+
+  <section class="plate statusplate" aria-live="polite">
+    <div><div class="lampwell"><span class="jewel"></span></div><div class="lvl" data-level-word></div></div>
+    <div class="say"><p class="status" data-status></p>
+    <button class="hero-act" type="button" data-status-act data-confirm="status" hidden><svg class="ic"><use href="#i-check"/></svg><span></span></button></div>
+  </section>
+
+  <button class="plate clockplate" type="button" data-open="time" aria-label="Time and weather">
+    <span class="t"><span data-clock>4:18</span><small data-ampm>pm</small></span>
+    <span class="d" data-date></span>
+    <span class="wx"><svg class="ic"><use href="#i-cloudsun"/></svg><span data-temp></span><small data-weather></small></span>
+  </button>
+
+  <section class="plate lightplate" aria-label="Favourite lights">
+    <h2><span>Lights · <span data-lights-on></span> on</span><button type="button" data-open="lights">All lights</button></h2>
+    <div class="lights" data-fav-lights></div>
+  </section>
+
+  <button class="camwell" type="button" data-open="camera" aria-label="Front door camera">
+    <span class="screen"><svg class="cam-art" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#cam"/></svg>
+    <span class="cap">Front door<small>Sample image</small></span></span>
+  </button>
+
+  <section class="plate peopleplate" aria-label="Who's home">
+    <h2>Who’s home</h2>
+    <button class="person" type="button" data-person="sushen" data-open="people"><span class="avatar">S</span><span><b>Sushen</b><span class="where"></span></span></button>
+    <button class="person" type="button" data-person="paro" data-open="people"><span class="avatar">P</span><span><b>Paro</b><span class="where"></span></span></button>
+  </section>
+
+  <section class="plate actplate" aria-label="Quick actions">
+    <h2>Quick actions</h2>
+    <div class="actions">
+      <button class="act" type="button" data-confirm="goodnight"><span class="ico"><svg class="ic"><use href="#i-moon"/></svg></span><span>Good night<small>Lights off</small></span></button>
+      <button class="act" type="button" data-act="festive" data-toggle-festive><span class="ico"><svg class="ic"><use href="#i-sparkle"/></svg></span><span>Festive<small data-festive></small></span></button>
+      <button class="act" type="button" data-open="announce"><span class="ico"><svg class="ic"><use href="#i-megaphone"/></svg></span><span>Announce<small>Speak</small></span></button>
+      <button class="act" type="button" data-open="more"><span class="ico"><svg class="ic"><use href="#i-grid"/></svg></span><span>More<small>Robbie, WiFi</small></span></button>
+    </div>
+  </section>
+
+  <section class="plate infoplate" aria-label="At a glance">
+    <button class="info" type="button" data-open="alarm"><svg class="ic"><use href="#i-shield"/></svg><span>Alarm<small data-alarm></small></span></button>
+    <button class="info" type="button" data-open="energy"><svg class="ic"><use href="#i-sun"/></svg><span><span data-solar></span><small>Solar, exporting</small></span></button>
+    <button class="info" type="button" data-open="calendar"><svg class="ic"><use href="#i-calendar"/></svg><span>Swim class<small>Wed 4:30 pm</small></span></button>
+  </section>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="cam"></g></defs></svg>
+<script src="shared.js"></script>
+<script>document.getElementById('cam').innerHTML = camArt().replace(/^<svg[^>]*>|<\/svg>$/g, '');</script>
+</body>
+</html>

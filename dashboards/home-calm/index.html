@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Calm Home Options</title>
+<style>
+@font-face { font-family: "Plus Jakarta Sans"; font-weight: 300 800; font-display: swap; src: url("fonts/plus-jakarta-sans-latin.woff2") format("woff2"); }
+:root { --bg: #f3ede6; --ink: #2a1f17; --ink-2: #6a584a; --line: #e0d6ca; --card: #fbf8f4; }
+@media (prefers-color-scheme: dark) { :root { --bg: #1b1612; --ink: #f3ebe2; --ink-2: #b6a595; --line: #33291f; --card: #231c17; } }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 500 15.5px/1.55 "Plus Jakarta Sans", system-ui, sans-serif; padding: 36px 20px 56px; }
+main { max-width: 1260px; margin: 0 auto; }
+h1 { font-size: 32px; letter-spacing: -.025em; line-height: 1.15; }
+.lede { color: var(--ink-2); max-width: 70ch; margin-top: 10px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 22px; margin-top: 30px; }
+article { background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; }
+.frame { aspect-ratio: 16 / 10; position: relative; overflow: hidden; border-bottom: 1px solid var(--line); container-type: inline-size; }
+.frame iframe { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; border: 0; transform: scale(calc(100cqw / 1280px)); transform-origin: 0 0; pointer-events: none; }
+.body { padding: 18px 20px 20px; display: grid; gap: 10px; flex: 1; align-content: start; }
+h2 { font-size: 20px; letter-spacing: -.01em; }
+p { color: var(--ink-2); }
+dl { display: grid; grid-template-columns: 96px 1fr; gap: 4px 12px; font-size: 14.5px; }
+dt { color: var(--ink-2); }
+.open { justify-self: start; margin-top: 6px; display: inline-flex; align-items: center; min-height: 48px; padding: 0 18px; border-radius: 12px; background: var(--ink); color: var(--bg); font-weight: 700; text-decoration: none; }
+.note { margin-top: 26px; color: var(--ink-2); font-size: 14.5px; max-width: 80ch; }
+.note b { color: var(--ink); }
+</style>
+</head>
+<body>
+<main>
+  <h1>SuPar Home: three calm options</h1>
+  <p class="lede">Each option shows only what the family checks every day: one sentence about the house, the time, who’s home, six favourite lights, four actions and the front door. Everything else sits one tap away in a pop-up or a tab. All three use the warm stone palette and work in light and dark.</p>
+  <div class="grid">
+    <article>
+      <div class="frame"><iframe src="option-a-glass.html" title="Calm Glass preview" tabindex="-1"></iframe></div>
+      <div class="body">
+        <h2>A. Calm Glass</h2>
+        <p>Today’s glass, with most of it taken away. The sentence sits straight on the wallpaper, and everything you touch shares one sheet of frosted glass at the bottom.</p>
+        <dl><dt>Signature</dt><dd>The wallpaper’s glow changes with the house: peach when all is well, amber for a warning, red when you need to act.</dd><dt>Type</dt><dd>Plus Jakarta Sans</dd><dt>Risk</dt><dd>Closest to what you have. The blur costs the most on the tablet.</dd></dl>
+        <a class="open" href="option-a-glass.html">Open Calm Glass</a>
+      </div>
+    </article>
+    <article>
+      <div class="frame"><iframe src="option-b-neumorphic.html" title="Soft Stone preview" tabindex="-1"></iframe></div>
+      <div class="body">
+        <h2>B. Soft Stone (neumorphism)</h2>
+        <p>Everything is pressed from the same warm stone. A side rail replaces the top bar, and the lights are a row of round push buttons that sink in when on.</p>
+        <dl><dt>Signature</dt><dd>An indicator lamp beside the sentence glows green, amber or red, like the light on an appliance.</dd><dt>Type</dt><dd>Nunito</dd><dt>Risk</dt><dd>Soft shadows read less clearly from across the room, so text is set extra heavy to make up for it.</dd></dl>
+        <a class="open" href="option-b-neumorphic.html">Open Soft Stone</a>
+      </div>
+    </article>
+    <article>
+      <div class="frame"><iframe src="option-c-scandi.html" title="Nordic Paper preview" tabindex="-1"></iframe></div>
+      <div class="body">
+        <h2>C. Nordic Paper (Scandinavian)</h2>
+        <p>Warm paper, thin rules and an editorial serif. The lights hang from the header line as six pendant lamps. Status details sit in a quiet list.</p>
+        <dl><dt>Signature</dt><dd>Tap a lamp and its shade lights up, casting a pool of light below it. Brightness sets how strong the pool is.</dd><dt>Type</dt><dd>Instrument Serif and Instrument Sans</dd><dt>Risk</dt><dd>The most different from today, and the quietest. Alerts depend on colour and the button below the sentence.</dd></dl>
+        <a class="open" href="option-c-scandi.html">Open Nordic Paper</a>
+      </div>
+    </article>
+  </div>
+  <p class="note"><b>Try it:</b> tap lights, actions, the time, people, the camera and any tab, since each tab opens its pop-up. Press <b>A</b> (or “Try an alert” in the corner) to step through all clear, a warning and an urgent alert. Press <b>T</b> to switch between auto, light and dark. All data and the camera image are samples.</p>
+</main>
+</body>
+</html>
