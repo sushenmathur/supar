@@ -1788,6 +1788,9 @@ views:
                                             - service: cover.close_cover
                                               data:
                                                 entity_id: cover.garage_door_v2
+                                            - service: browser_mod.delay
+                                              data:
+                                                time: 5000
                                             - service: browser_mod.close_popup
                 keepgarage:
                   card:
@@ -4102,6 +4105,9 @@ views:
                                           - service: cover.close_cover
                                             data:
                                               entity_id: cover.garage_door_v2
+                                          - service: browser_mod.delay
+                                            data:
+                                              time: 5000
                                           - service: browser_mod.close_popup
                       - type: conditional
                         conditions:
@@ -4452,6 +4458,9 @@ views:
                                           - service: cover.close_cover
                                             data:
                                               entity_id: cover.garage_door_v2
+                                          - service: browser_mod.delay
+                                            data:
+                                              time: 5000
                                           - service: browser_mod.close_popup
                       - type: conditional
                         conditions:
@@ -4547,6 +4556,9 @@ views:
                                           - service: cover.close_cover
                                             data:
                                               entity_id: cover.garage_door_v2
+                                          - service: browser_mod.delay
+                                            data:
+                                              time: 5000
                                           - service: browser_mod.close_popup
                       - type: conditional
                         conditions:
