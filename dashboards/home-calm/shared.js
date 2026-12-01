@@ -56,6 +56,7 @@ const ICONS = {
   sunset: '<path d="M3 18h18M6 14a6 6 0 0 1 12 0"/><path d="M12 4v3M4.6 7.6l2 2M19.4 7.6l-2 2M8 21h8"/>',
   eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
   back: '<path d="M20 6H9l-6 6 6 6h11z"/><path d="m12.5 9.5 5 5M17.5 9.5l-5 5"/>',
+  gauge: '<path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 17 4-5"/>',
   leaf: '<path d="M5 19c0-9 5-14 15-14 0 10-5 15-14 15"/><path d="M5 19 13 11"/>',
 };
 
@@ -93,7 +94,12 @@ const HOME = {
     { day: 'Fri', date: '4', title: 'Day off work', when: 'All day' },
   ],
   energy: { solar: 2.9, home: 0.894, export: 2.0, today: 0.82, sold: 0.55, bill: 76.72, estimate: 153.44, rate: 0.38, self: 100 },
-  cars: [ { name: 'Sorento', where: 'Home', charge: 100, state: 'Not charging' }, { name: 'Bluey', where: 'Away', charge: 51, state: 'Not charging' } ],
+  cars: [
+    { name: 'Sorento', make: 'Kia Sorento PHEV', body: 'suv', paint: '#b9bcc0', where: 'Home', charge: 100, state: 'Not charging', moving: 'Parked',
+      stats: [ ['plug', 'Charge power', '0 W'], ['bolt', 'Last charge', '6.7 kWh'], ['plug', 'Charger', 'Off'], ['car', 'On road', 'Parked'], ['home', 'Location', 'At home'] ] },
+    { name: 'Bluey', make: 'Tesla Model 3', body: 'sedan', paint: '#24459a', where: 'Home', charge: 50, state: 'Not charging', moving: 'Parked',
+      stats: [ ['gauge', 'Range', '202.9 km'], ['bolt', 'Last charge', '21.9 kWh'], ['lock', 'Lock', 'Locked'], ['car', 'Boot', 'Closed'], ['plug', 'Charger', 'Idle'] ] },
+  ],
   weather: { temp: 25, text: 'Partly cloudy', place: 'Griffin', hi: 29, lo: 21, icon: 'cloudsun' },
   alarm: 'Disarmed',
   festive: false,
@@ -272,7 +278,37 @@ const camArt = () => `<svg class="cam-art" viewBox="0 0 400 240" preserveAspectR
   <path d="M30 240c8-60 30-92 60-104 10 30 4 70-6 104z" fill="#6f7a5a"/><path d="M60 240c14-44 40-70 70-76-2 30-16 58-30 76z" fill="#808b66"/>
   <rect x="0" y="228" width="400" height="12" fill="#00000022"/></svg>`;
 
+// Side-view car drawings stand in for real photos (none are in the repo).
+function carArt(c) {
+  const suv = c.body === 'suv';
+  const bodyPath = suv
+    ? 'M30 118 L34 92 Q38 80 52 78 L96 74 L130 46 Q138 40 150 40 L262 40 Q276 40 284 50 L308 78 L352 84 Q372 88 374 104 L376 118 Z'
+    : 'M24 120 L28 100 Q32 90 46 88 L104 80 L148 54 Q158 48 172 48 L246 48 Q262 48 274 58 L306 82 L356 90 Q376 94 376 110 L376 120 Z';
+  const glass = suv
+    ? 'M106 76 L136 50 Q140 46 148 46 L196 46 L196 76 Z M204 46 L258 46 Q270 46 278 54 L298 76 L204 76 Z'
+    : 'M116 82 L154 58 Q160 54 170 54 L212 54 L212 82 Z M220 54 L244 54 Q256 54 266 62 L292 84 L220 82 Z';
+  const wy = suv ? 118 : 120, r = suv ? 25 : 23;
+  const wheel = (x) => `<circle cx="${x}" cy="${wy}" r="${r}" fill="#1d1a18"/><circle cx="${x}" cy="${wy}" r="${r * .55}" fill="#8d8f93"/><circle cx="${x}" cy="${wy}" r="${r * .18}" fill="#3a3a3c"/>`;
+  return `<svg class="car-art" viewBox="0 0 400 160" aria-hidden="true"><defs><linearGradient id="carsheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient></defs>
+    <ellipse cx="200" cy="${wy + r - 2}" rx="178" ry="9" fill="rgba(0,0,0,.18)"/>
+    <path d="${bodyPath}" fill="${c.paint}"/>
+    <path d="${bodyPath}" fill="url(#carsheen)"/>
+    <path d="${glass}" fill="#2b3440" opacity=".88"/>
+    <path d="M40 104 H368" stroke="rgba(0,0,0,.18)" stroke-width="2"/>
+    <rect x="352" y="${suv ? 92 : 96}" width="16" height="6" rx="3" fill="#f3e6c4"/><rect x="30" y="${suv ? 96 : 100}" width="12" height="6" rx="3" fill="#c0392b"/>
+    ${wheel(suv ? 104 : 98)}${wheel(suv ? 300 : 306)}
+  </svg>`;
+}
+
 const SHEETS = {
+  car: (n) => { const c = HOME.cars.find((x) => x.name === n) || HOME.cars[0]; return { title: c.name, sub: `${c.where} · ${c.moving} · ${c.state}`, body:
+    `<div class="car-hero">${carArt(c)}<span class="cam-tag">Illustration</span></div>
+     <div class="batt"><span>Battery</span><b>${c.charge}%</b><i style="--v:${c.charge}%"></i></div>
+     <div class="stats">${c.stats.map(([ic, k, v]) => `<div class="stat">${icon(ic)}<span><b>${k}</b><small>${v}</small></span></div>`).join('')}</div>
+     <p class="note">${icon('car')} ${c.make}. Read-only here; unlocking stays in the car's own app.</p>` }; },
+  garageclose: () => { const c = HOME.cameras.find((x) => x.n === 'Garage'); return { title: 'Close the garage door?', sub: 'Check the doorway is clear first', body:
+    `<div class="cam-big" style="filter:${c.f}">${camArt()}<span class="cam-tag live">Live · Garage</span></div>
+     <div class="sheet-foot"><button class="btn" data-close type="button"><span>Cancel</span></button><button class="btn primary" data-garage-close type="button">${icon('garage')}<span>Close garage door</span></button></div>` }; },
   lights: () => ({ title: 'Lights', sub: `<span data-lights-on></span> of ${HOME.lights.length} on`, body:
     `<div class="rows two">${HOME.lights.map((l) => `<div class="row light-row">${icon(l.icon)}<div class="rt"><b>${l.name}</b><small>${l.room} · <span class="rs"></span></small><input type="range" min="1" max="100" value="${l.b}" data-dim="${l.id}" aria-label="${l.name} brightness"></div>${sw(`light:${l.id}`, l.name)}</div>`).join('')}</div>
      <div class="sheet-foot"><button class="btn" data-all-off type="button">${icon('moon')}<span>Turn everything off</span></button></div>` }),
@@ -283,7 +319,7 @@ const SHEETS = {
   energy: () => { const e = HOME.energy; return { title: 'Energy', sub: `Day rate · $${e.rate.toFixed(2)}/kWh`, body:
     `<div class="flow"><div>${icon('sun')}<b>${e.solar.toFixed(1)} kW</b><small>Solar</small></div><i></i><div>${icon('home')}<b>${Math.round(e.home * 1000)} W</b><small>Home</small></div><i></i><div>${icon('tower')}<b>${e.export.toFixed(1)} kW</b><small>Exporting</small></div></div>
      <div class="rows two">${row('bolt', `$${e.today.toFixed(2)} today`, `$${e.sold.toFixed(2)} sold back`)}${row('calendar', `$${e.bill.toFixed(2)} bill to date`, `About $${e.estimate.toFixed(2)} by the end of the bill`)}
-     ${HOME.cars.map((c) => row('car', c.name, `${c.where} · ${c.charge}% · ${c.state}`)).join('')}</div>
+     ${HOME.cars.map((c) => `<button class="row tap" type="button" data-open="car" data-arg="${c.name}">${icon('car')}<div class="rt"><b>${c.name}</b><small>${c.where} · ${c.charge}% · ${c.state}</small></div>${icon('chevron', 'ic chev')}</button>`).join('')}</div>
      <p class="note">${icon('leaf')} The house is ${e.self}% self-powered right now.</p>
      <div class="sheet-foot"><a class="btn primary" href="#energy-dashboard" data-nav="energy-dashboard">${icon('bolt')}<span>Open full energy dashboard</span></a></div>` }; },
   people: () => ({ title: 'Who’s home', sub: 'Phones report location', body:
@@ -409,6 +445,8 @@ function wire() {
   document.addEventListener('click', (e) => {
     const t = e.target;
     const c = t.closest('[data-confirm]');
+    if (c && HOME.garage === 'Open' && (c.dataset.confirm === 'garage' || (c.dataset.confirm === 'status' && HOME.level === 'warn'))) { closeNow(); return openSheet('garageclose'); }
+    if (t.closest('[data-garage-close]')) { HOME.garage = 'Closed'; HOME.doors[2].open = false; toLevel(); closeSheet(); toast('Garage door closing'); return render(); }
     if (c) return confirmTap(c, () => {
       const [k, v] = c.dataset.confirm.split(':');
       if (k === 'arm') { HOME.alarm = v; toast(`Alarm: ${v.toLowerCase()}`); }

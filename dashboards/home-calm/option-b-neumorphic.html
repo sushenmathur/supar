@@ -76,8 +76,8 @@ h2 button:active { box-shadow: var(--pressed-sm); }
 .clockplate .wx small { color: var(--ink-2); font-weight: 700; font-size: 15px; }
 
 /* lights: six round push buttons */
-.lightplate { left: 152px; top: 316px; width: 624px; height: 212px; padding: 18px 26px; display: flex; flex-direction: column; gap: 14px; }
-.lights { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.lightplate { left: 152px; top: 316px; width: 572px; height: 212px; padding: 18px 26px; display: flex; flex-direction: column; gap: 14px; }
+.lights { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
 .light { display: grid; justify-items: center; gap: 2px; text-align: center; padding-top: 2px; }
 .light .lamp { width: 70px; height: 70px; border-radius: 50%; display: grid; place-items: center; box-shadow: var(--raised-sm); color: var(--ink-2); transition: box-shadow .25s, color .25s; margin-bottom: 4px; }
 .light .lamp .ic { width: 28px; height: 28px; transition: filter .3s; }
@@ -88,11 +88,21 @@ h2 button:active { box-shadow: var(--pressed-sm); }
 .light .st { font-size: 13.5px; color: var(--ink-2); font-weight: 700; }
 .light.on .st { color: var(--ink); }
 
-.camwell { position: absolute; left: 808px; top: 316px; width: 448px; height: 212px; border-radius: 30px; padding: 10px; box-shadow: var(--raised); background: var(--bg); text-align: left; }
+.camwell { position: absolute; left: 748px; top: 316px; width: 300px; height: 212px; border-radius: 30px; padding: 10px; box-shadow: var(--raised); background: var(--bg); text-align: left; }
 .camwell .screen { position: relative; display: block; height: 100%; border-radius: 22px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
 .camwell .cam-art { width: 100%; height: 100%; display: block; }
 .camwell .cap { position: absolute; left: 14px; bottom: 12px; padding: 8px 14px; border-radius: 16px; background: rgba(30, 22, 16, .55); color: #fff; font-weight: 800; font-size: 15px; }
 .camwell .cap small { font-weight: 600; opacity: .85; margin-left: 6px; }
+.carplate { left: 1072px; top: 316px; width: 184px; height: 212px; padding: 12px; display: grid; gap: 10px; }
+.carbtn { display: grid; grid-template-columns: 1fr auto; align-content: center; gap: 2px 8px; padding: 0 14px; border-radius: 22px; text-align: left; box-shadow: var(--raised-sm); }
+.carbtn:active { box-shadow: var(--pressed-sm); }
+.carbtn .car-art { grid-column: 1 / -1; width: 100%; height: 40px; margin: -4px 0 2px; }
+.carbtn b { font-size: 16px; font-weight: 900; } .carbtn .pc { font-weight: 900; font-size: 15px; font-variant-numeric: tabular-nums; }
+.carbtn small { grid-column: 1 / -1; color: var(--ink-2); font-weight: 700; font-size: 12.5px; }
+.carbtn .bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; box-shadow: var(--pressed-sm); background: linear-gradient(90deg, var(--ok) var(--v), transparent var(--v)); margin-top: 4px; }
+.stat { box-shadow: var(--raised-sm); }
+.car-hero { box-shadow: var(--pressed); }
+.batt i { box-shadow: var(--pressed-sm); }
 
 /* bottom row */
 .peopleplate { left: 152px; top: 552px; width: 280px; height: 224px; padding: 22px 24px; display: grid; gap: 10px; align-content: start; }
@@ -191,6 +201,8 @@ input[type=range] { box-shadow: var(--pressed-sm); }
     <span class="cap">Front door<small>Sample image</small></span></span>
   </button>
 
+  <section class="plate carplate" aria-label="Cars" data-carplate></section>
+
   <section class="plate peopleplate" aria-label="Who's home">
     <h2>Who’s home</h2>
     <button class="person" type="button" data-person="sushen" data-open="people"><span class="avatar">S</span><span><b>Sushen</b><span class="where"></span></span></button>
@@ -213,10 +225,11 @@ input[type=range] { box-shadow: var(--pressed-sm); }
     <div class="irow"><button class="info" type="button" data-open="energy"><svg class="ic"><use href="#i-sun"/></svg><span><span data-solar></span><small>Solar, exporting</small></span></button></div>
   </section>
 </div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="cam"></g></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="cam"></g><linearGradient id="carsheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient></defs></svg>
 <script src="shared.js"></script>
 <script>
 document.getElementById('cam').innerHTML = camArt().replace(/^<svg[^>]*>|<\/svg>$/g, '');
+document.querySelector('[data-carplate]').innerHTML = HOME.cars.map((c) => `<button class="carbtn" type="button" data-open="car" data-arg="${c.name}">${carArt(c)}<b>${c.name}</b><span class="pc">${c.charge}%</span><small>${c.where} · ${c.state}</small><i class="bar" style="--v:${c.charge}%"></i></button>`).join('');
 document.querySelector('[data-cal]').innerHTML = HOME.calendar.slice(0, 2).map((c) => `<button class="calitem" type="button" data-open="calendar"><span class="dd"><small>${c.day}</small>${c.date}</span><span><b>${c.title}</b><span class="w">${c.when.split(' · ')[0]}</span></span></button>`).join('');
 </script>
 </body>

@@ -133,3 +133,16 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 .keypad button { height: 64px; border-radius: var(--btn-radius, 16px); background: var(--chip); font-size: 24px; font-weight: 700; display: grid; place-items: center; }
 .keypad button[data-key="clear"] { font-size: 15px; }
 a.btn { text-decoration: none; color: inherit; } a.btn.primary { color: var(--bg-solid, var(--bg)); }
+
+/* car pop-up */
+.car-hero { position: relative; height: 210px; display: grid; place-items: center; border-radius: var(--row-radius, 14px); background: radial-gradient(60% 70% at 50% 60%, var(--chip), transparent); }
+.car-art { width: 440px; height: auto; }
+.batt { display: grid; grid-template-columns: 1fr auto; gap: 6px 0; margin: 14px 0 16px; font-size: 15px; }
+.batt span { color: var(--ink-2); } .batt b { font-variant-numeric: tabular-nums; }
+.batt i { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--accent) var(--v), var(--track) var(--v)); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.stat { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; border-radius: var(--row-radius, 14px); background: var(--row); }
+.stat b { display: block; font-size: 15px; } .stat small { color: var(--ink-2); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.cam-tag.live::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ff4d3d; margin-right: 6px; vertical-align: 1px; animation: blink 1.4s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: .3; } }
+.sheet[hidden], .scrim[hidden], .toast[hidden] { display: none; }
