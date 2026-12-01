@@ -1,15 +1,15 @@
 // SuPar Home, Soft Stone page for Kiosk Satellite (neumorphic). Boot, rendering, actions and sheets.
 // Built from kiosk-home-glass: same Home Assistant wiring, pop-ups and sub-views; a calmer Home layout.
-import { VERSION, E, PEOPLE, CARS, NAV, ROOM_ROUTES, MORE, MUSIC_PANEL, KS_MUSIC, MEDIA_PLAYERS, THEME, TV_SOURCES, WIFI_QR, LIGHT_META, LIGHT_POOL, SECURITY_CONTACTS, BINS, CAMERA_REFRESH_MS, CONFIRM_WINDOW_MS } from './config.js?v=1';
-import { connect, FatalConnectError, MESSAGES, inKioskSatellite, errorCode } from './connection.js?v=1';
-import { applyEntityDiff, durationSince, isUnavailable, isLocalImage } from './state.js?v=1';
-import * as H from './home.js?v=1';
-import { entitySearchMarkup, mountEntitySearch } from './entity-search.js?v=1';
-import { mountRobbie } from './robbie.js?v=1';
-import { mountPerson, personMarkup } from './person.js?v=1';
-import { injectIcons, ic, weatherArt } from './icons.js?v=1';
-import { VIEWS, viewEntityIds } from './views.js?v=1';
-import { callService as hawsCallService } from './vendor/haws.mjs?v=1';
+import { VERSION, E, PEOPLE, CARS, NAV, ROOM_ROUTES, MORE, MUSIC_PANEL, KS_MUSIC, MEDIA_PLAYERS, THEME, TV_SOURCES, WIFI_QR, LIGHT_META, LIGHT_POOL, SECURITY_CONTACTS, BINS, CAMERA_REFRESH_MS, CONFIRM_WINDOW_MS } from './config.js?v=2';
+import { connect, FatalConnectError, MESSAGES, inKioskSatellite, errorCode } from './connection.js?v=2';
+import { applyEntityDiff, durationSince, isUnavailable, isLocalImage } from './state.js?v=2';
+import * as H from './home.js?v=2';
+import { entitySearchMarkup, mountEntitySearch } from './entity-search.js?v=2';
+import { mountRobbie } from './robbie.js?v=2';
+import { mountPerson, personMarkup } from './person.js?v=2';
+import { injectIcons, ic, weatherArt } from './icons.js?v=2';
+import { VIEWS, viewEntityIds } from './views.js?v=2';
+import { callService as hawsCallService } from './vendor/haws.mjs?v=2';
 
 console.info(`kiosk-home-stone loaded v${VERSION}`);
 
@@ -141,7 +141,7 @@ const regions = {
       const l = H.carLabel(get, c);
       const sub = [l.place, l.charging ? 'charging' : null].filter(Boolean).join(' · ');
       const pic = c.image ? `<img class="carpic" src="${esc(c.image)}" alt="" onerror="this.remove()">` : carBadge(c);
-      return `<button type="button" class="carbtn${l.charging ? ' on' : ''}" data-act="car" data-arg="${i}">${pic}<span class="name">${esc(c.name)}</span><span class="pc num">${l.pct !== null ? `${l.pct}%` : '—'}</span><span class="sub">${esc(sub)}</span><i class="bar" style="--v:${l.pct ?? 0}%"></i></button>`;
+      return `<button type="button" class="carbtn${l.charging ? ' on' : ''}" data-act="car" data-arg="${i}"><span class="cpic">${pic}</span><span class="ctx"><span class="crow"><span class="name">${esc(c.name)}</span><span class="pc num">${l.pct !== null ? `${l.pct}%` : '—'}</span></span><span class="sub">${esc(sub)}</span><i class="bar" style="--v:${l.pct ?? 0}%"></i></span></button>`;
     }).join('');
   },
 
@@ -176,9 +176,10 @@ const regions = {
 
   actions() {
     const qh = get(E.quietHour)?.state === 'on';
-    const act = (a, icon, name, sub, { arg = '', on = false, key } = {}) => `<button type="button" class="act${on ? ' on' : ''}${key && armed.has(key) ? ' armed' : ''}" data-act="${a}" data-arg="${esc(arg)}"><span class="ico">${ic(icon)}</span><span><span class="name">${esc(key ? label(key, name) : name)}</span><span class="sub">${esc(sub)}</span></span></button>`;
-    return act('good-night', 'moon', 'Good night', 'Run scene', { key: 'good-night' })
-      + act('call', 'sunset', 'Good evening', 'Run scene', { arg: `scene.turn_on|${E.goodEvening}` })
+    const act = (a, icon, name, sub, { arg = '', on = false, key } = {}) => `<button type="button" class="act${on ? ' on' : ''}${key && armed.has(key) ? ' armed' : ''}" data-act="${a}" data-arg="${esc(arg)}" aria-pressed="${on}"><span class="ico">${ic(icon)}</span><span><span class="name">${esc(key ? label(key, name) : name)}</span><span class="sub">${esc(sub)}</span></span></button>`;
+    const live = H.activeScene(get, [E.goodEvening, E.goodNight]);
+    return act('good-night', 'moon', 'Good night', live === E.goodNight ? 'On' : 'Run scene', { key: 'good-night', on: live === E.goodNight })
+      + act('call', 'sunset', 'Good evening', live === E.goodEvening ? 'On' : 'Run scene', { arg: `scene.turn_on|${E.goodEvening}`, on: live === E.goodEvening })
       + act('announce', qh ? 'bellOff' : 'megaphone', qh ? 'Quiet' : 'Announce', qh ? 'Quiet hour on' : 'Speak', { on: qh })
       + act('more-actions', 'grid', 'More', 'Festive, Robbie, WiFi');
   },
@@ -290,6 +291,10 @@ function renderAll() {
       }
       personSheet?.update();
       robbiePanel?.update();
+      const ac = get(E.aircon)?.attributes, r = sheet().querySelector('#acTemp');
+      if (r && ac?.temperature != null && document.activeElement !== r && Number(r.value) !== ac.temperature) {
+        r.value = ac.temperature; sheet().querySelector('#acTempLabel').textContent = `${ac.temperature}°`;
+      }
     }
     // A live sheet (cars, light details) re-renders with state, like a region.
     if (liveSheet && sheet().open && !sliding) {
@@ -848,7 +853,7 @@ function calendarSheet() {
     return `<h2>Family calendar</h2>${list.length ? `<div class="evlist">${list.map((ev) => {
       const start = new Date(ev.start);
       const when = `${start.toLocaleDateString('en-AU', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short' })} · ${ev.allDay ? 'All day' : fmtTime(start, tz)}`;
-      return `<div class="ev"><span class="name">${esc(ev.summary)}</span><span class="sub">${esc(when)}${ev.location ? ` · ${esc(ev.location)}` : ''}</span></div>`;
+      return `<div class="evd"><span class="name">${esc(ev.summary)}</span><span class="when">${esc(when)}</span>${ev.location ? `<span class="where">${ic('location')}${esc(ev.location)}</span>` : ''}${ev.description ? `<span class="desc">${esc(ev.description)}</span>` : ''}</div>`;
     }).join('')}</div>` : '<p>Nothing in the next two weeks.</p>'}`;
   });
 }
@@ -878,9 +883,12 @@ function airconSheet() {
     const a = ac?.attributes ?? {};
     const modes = a.hvac_modes ?? ['off', 'cool', 'heat', 'auto'];
     const step = a.target_temp_step ?? 0.5;
-    return `<h2>Aircon</h2><p>Room ${a.current_temperature ?? '—'}° · target ${a.temperature ?? '—'}°</p>
+    const min = a.min_temp ?? 16, max = a.max_temp ?? 32, t = a.temperature ?? Math.round((min + max) / 2);
+    return `<h2>Aircon</h2><p>Room ${a.current_temperature ?? '—'}° · target <b id="acTempLabel" class="num">${a.temperature ?? '—'}°</b></p>
       <div class="acts">${modes.map((m) => `<button class="tile b${ac?.state === m ? ' on' : ''}" data-mode="${m}" aria-pressed="${ac?.state === m}">${esc(m.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase()))}</button>`).join('')}</div>
-      <div class="acts"><button class="tile b" data-temp="${-step}">${ic('stop')}Cooler</button><button class="tile b" data-temp="${step}">${ic('sun')}Warmer</button></div>`;
+      <div class="tslide"><button class="tbtn" data-temp="${-step}" aria-label="Cooler">${ic('minus')}</button>
+        <span class="tbar"><input type="range" id="acTemp" min="${min}" max="${max}" step="${step}" value="${t}" aria-label="Target temperature"${a.temperature == null ? ' disabled' : ''}><span class="tscale num"><span>${min}°</span><span>${max}°</span></span></span>
+        <button class="tbtn" data-temp="${step}" aria-label="Warmer">${ic('plus')}</button></div>`;
   };
   openSheet(draw(), function wire(d) {
     d.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => quiet(call('climate', 'set_hvac_mode', { entity_id: E.aircon, hvac_mode: b.dataset.mode })); });
@@ -892,6 +900,12 @@ function airconSheet() {
         quiet(call('climate', 'set_temperature', { entity_id: E.aircon, temperature: v }));
       };
     });
+    // The slider shows the value while dragging and sets it once, when released.
+    const r = d.querySelector('#acTemp');
+    if (r) {
+      r.oninput = () => { d.querySelector('#acTempLabel').textContent = `${r.value}°`; };
+      r.onchange = () => quiet(call('climate', 'set_temperature', { entity_id: E.aircon, temperature: Number(r.value) }));
+    }
   });
 }
 
@@ -926,7 +940,7 @@ async function loadHls() {
   const inline = document.getElementById('hls-src'); // single-file build: base64 text, not parsed until now
   const url = inline
     ? URL.createObjectURL(new Blob([Uint8Array.from(atob(inline.textContent.trim()), (ch) => ch.charCodeAt(0))], { type: 'text/javascript' }))
-    : './vendor/hls.light.min.mjs?v=1';
+    : './vendor/hls.light.min.mjs?v=2';
   hlsLib = (await import(url)).default;
   return hlsLib;
 }

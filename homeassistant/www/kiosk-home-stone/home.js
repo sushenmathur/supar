@@ -1,5 +1,5 @@
 // Ports of the hubhome cards' logic (master.yaml). Pure: each function takes `get(id)` → state object.
-import { E, FAV, LIGHT_POOL, LIGHT_META, ROOM_LIGHTS, SECURITY_CONTACTS, MEDIA, MEDIA_PLAYERS, BINS } from './config.js?v=1';
+import { E, FAV, LIGHT_POOL, LIGHT_META, ROOM_LIGHTS, SECURITY_CONTACTS, MEDIA, MEDIA_PLAYERS, BINS } from './config.js?v=2';
 
 const st = (get, id) => get(id)?.state;
 const on = (get, id) => st(get, id) === 'on';
@@ -82,6 +82,17 @@ export function banner(get, now = Date.now()) {
   const sub = top.every((a) => a.quiet) ? `${dur} · Automated announcements suppressed` : `For ${dur}`;
   const chips = groups.slice(1).map((g) => ({ level: LEVEL[g[0].p], text: groupText(g), icon: icon(g) }));
   return { level: LEVEL[top[0].p], title: groupText(top, true), sub, icon: icon(top), chips, list };
+}
+
+/** The scene that reads as on: of `ids`, the one activated most recently, if that was within `hours`.
+ *  Scenes have no on/off state; Home Assistant stores the time each was last run as its state. */
+export function activeScene(get, ids, now = Date.now(), hours = 8) {
+  let best = null, at = 0;
+  for (const id of ids) {
+    const t = Date.parse(get(id)?.state ?? '');
+    if (Number.isFinite(t) && t > at) { at = t; best = id; }
+  }
+  return best && now - at <= hours * 3600_000 && now >= at - 60_000 ? best : null;
 }
 
 /** The word under the status lamp. */

@@ -30,7 +30,7 @@ const tokens = () => localStorage.setItem('hassTokens', JSON.stringify({ hassUrl
   // Calendar strip: two events, tap for the rest.
   check('two events in the status card', await p.locator('#cal .calitem').count() === 2);
   await p.locator('#cal .calitem').first().click(); await sleep(300);
-  check('calendar pop-up lists the events', await open() && /Family calendar/.test(await text('#sheet h2')) && await p.locator('#sheet .evlist .ev').count() >= 2);
+  check('calendar pop-up lists the events', await open() && /Family calendar/.test(await text('#sheet h2')) && await p.locator('#sheet .evlist .evd').count() >= 2);
   await close();
 
   // Bins pill: the day before collection and collection day only.
@@ -89,6 +89,25 @@ const tokens = () => localStorage.setItem('hassTokens', JSON.stringify({ hassUrl
   check('two car cards', await p.locator('#cars .carbtn').count() === 2);
   await p.locator('#cars .carbtn').nth(1).click(); await sleep(300);
   check('car card opens its pop-up', await open() && /Bluey/.test(await text('#sheet')));
+  await close();
+
+  // Scenes show as on: run within the last 8 hours, the most recent one lights up (Home and the Lights view).
+  await setState('scene.good_evening', new Date(Date.now() - 600000).toISOString()); await sleep(500);
+  check('Good evening shows as on', await p.locator('#actions [data-act="call"]').evaluate((e) => e.classList.contains('on') && e.getAttribute('aria-pressed') === 'true') && /On/.test(await text('#actions [data-act="call"] .sub')));
+  check('Good night is not on at the same time', !(await p.locator('#actions [data-act="good-night"]').evaluate((e) => e.classList.contains('on'))));
+
+  // Calendar pop-up shows the whole location, not cut off.
+  await p.locator('#cal .calitem').first().click(); await sleep(300);
+  check('calendar pop-up shows each location in full', await p.locator('#sheet .evd .where').count() >= 1 && await p.locator('#sheet .evd .where').first().evaluate((e) => e.scrollWidth <= e.clientWidth + 1 && getComputedStyle(e).whiteSpace !== 'nowrap'));
+  await close();
+
+  // Aircon: a slider sets the target temperature on release.
+  await p.locator('#actions [data-act="more-actions"]').click(); await sleep(300);
+  await p.locator('#sheet [data-act="aircon"]').click(); await sleep(300);
+  check('aircon has a temperature slider', await p.locator('#sheet #acTemp').count() === 1);
+  n = (await calls()).length;
+  await p.locator('#sheet #acTemp').evaluate((r) => { r.value = '22'; r.dispatchEvent(new Event('input')); r.dispatchEvent(new Event('change')); }); await sleep(300);
+  check('slider sets the temperature once', (await calls()).at(-1) === 'climate.set_temperature' && (await calls()).length === n + 1 && /22°/.test(await text('#sheet #acTempLabel')));
   await close();
 
   // Every sub-view opens from the rail or a route and shows its content, then the home icon comes back.

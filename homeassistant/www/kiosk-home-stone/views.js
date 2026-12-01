@@ -1,6 +1,6 @@
 // Sub-views ported from master.yaml (security, lights, homeclimate, living-room, garage, kidsroom,
 // outdoor, laundry, music). Each view: { ids, render(c), actions? }. `c` is the context from app.js.
-import { energyHud } from './energyhud.js?v=1';
+import { energyHud } from './energyhud.js?v=2';
 
 // ---- Shared helpers ----
 const st = (c, id) => c.get(id)?.state;
@@ -68,9 +68,11 @@ const lights = {
   ids: [...ALL_LIGHTS, 'scene.good_evening', 'scene.good_night'],
   render(c) {
     const n = ALL_LIGHTS.filter((id) => on(c, id)).length;
+    const live = c.H.activeScene(c.get, ['scene.good_evening', 'scene.good_night']);
+    const lit = (id) => (live === id ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"');
     const right = `<div class="seg">
-      <button data-act="call" data-arg="scene.turn_on|scene.good_evening">${c.ic('sun')}Evening</button>
-      <button data-act="call-confirm" data-arg="scene.turn_on|scene.good_night">${c.ic('moon')}${twoTap(c, 'scene.turn_on|scene.good_night', 'Night')}</button>
+      <button${lit('scene.good_evening')} data-act="call" data-arg="scene.turn_on|scene.good_evening">${c.ic('sunset')}Evening</button>
+      <button${lit('scene.good_night')} data-act="call-confirm" data-arg="scene.turn_on|scene.good_night">${c.ic('moon')}${twoTap(c, 'scene.turn_on|scene.good_night', 'Night')}</button>
       <button data-act="call-confirm" data-arg="homeassistant.turn_off|${ALL_LIGHTS.join(',')}">${c.ic('stop')}${twoTap(c, `homeassistant.turn_off|${ALL_LIGHTS.join(',')}`, 'All off')}</button></div>`;
     const rooms = LIGHT_ROOMS.map((r) => {
       const ids = r.lights.map((l) => l[0]);
