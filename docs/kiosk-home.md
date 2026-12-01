@@ -162,6 +162,30 @@ It does everything the block print page does, and also:
 
 Changes to one copy aren't made to the other automatically: if a fix belongs in both, apply it to both folders and rebuild both files.
 
+## Soft Stone version (`kiosk-home-stone`)
+
+A third page, in the **Soft Stone** (neumorphic) design approved in December 2026 (mock-up: `dashboards/home-calm/soft-stone-home.html`). It starts from the glass page, so the Home Assistant wiring, every pop-up and every sub-view (Rooms, Lights, Climate, Security, Music, Energy dashboard) are the same; only the look and the Home layout change. Everything is pressed from one warm stone: raised plates, and a device that is on (or a selected control) is pressed in. Nunito type; light and dark like the other pages.
+
+| | Soft Stone |
+|---|---|
+| Folder | `www/kiosk-home-stone/` |
+| Single file | `www/kiosk-home-stone.html` |
+| Kiosk Satellite URL | `/local/kiosk-home-stone.html` |
+| Build the single file | `node tools/kiosk-home/build-single.mjs --name kiosk-home-stone` |
+| Bump the version | `--dir homeassistant/www/kiosk-home-stone` |
+
+Home shows only what the family checks every day; the rest is one tap away:
+- **Side rail.** The home icon on top, then Rooms, Lights, Climate, Security, Music, More, and Search at the foot. Lights and Security carry their counts.
+- **Status card.** One sentence about the house. When all is well: "All clear. Sushen's home and Paro's at work, and the sun is running the house." With an alert it leads with the alert (the same priorities, grouping and snoozes as the glass banner), the lamp beside it glows green, grey, amber or red, and the alert's buttons (Close garage, Keep garage open, Keep side open, Snooze 30 min, End quiet hour) sit under it. The next two calendar events run along the bottom; tap one for the full list.
+- **Bins.** A pill with the bins' lid colours under the status lamp: "Bins due tomorrow" the day before collection (tap to mark them out, as on the glass page) and "Keep bins out" on the day. Hidden on other days.
+- **Clock card.** Time, date, India and Austin clocks, weather.
+- **Lights.** The six favourite slots as round push buttons (press and hold for details); All lights opens the Lights view.
+- **Front door camera** (tap for live, with Open Security), and **car cards** for Sorento and Bluey (photo, charge, tap for the car pop-up).
+- **Quick actions.** Good night (two taps), Good evening (`scene.good_evening`), Announce, and More: Festive, Robbie, Guest WiFi, Lost Phone (passcode checked by `script.lost_phone`), Media and the living aircon.
+- **Alarm, garage, solar.** Arm or Disarm opens the alarm code dial (`script.alarm_keypad` checks it). The garage row turns red while the door is open (not when it's kept open); Close shows the garage camera before closing. The solar row opens an Energy pop-up with Open full energy dashboard.
+
+The TV, aircon, rooms row, washer and dryer, front door lock and the energy card left Home: they're in the Rooms, Climate, Security and Laundry views, Media and the Energy pop-up. Tests: `node --test tests/kiosk-home` (unit, including `stone.test.mjs`) and the e2e `stone` suite, which runs only against this page.
+
 ## Deploy
 
 1. Copy `homeassistant/www/kiosk-home/` (with `vendor/` and `fonts/`) to `/config/www/kiosk-home/`.

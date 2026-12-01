@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>SuPar Home</title>
+<link rel="stylesheet" href="styles.css?v=1">
+<script type="module" src="app.js?v=1"
+  onerror="document.querySelector('#message p').textContent = 'This page\'s files did not load. Check that all of www/kiosk-home-stone/ was copied, then reload.'"></script>
+</head>
+<body>
+<div id="message" role="status" aria-live="polite"><p>Loading…</p></div>
+
+<div class="stage" id="stage">
+  <nav class="rail" aria-label="Views"><div class="tabs" id="tabs"></div></nav>
+
+  <div class="body stone-home" id="home-body">
+    <section class="plate statusplate" id="statusplate" aria-label="Home status">
+      <div class="lampcol">
+        <div class="lampwell"><span class="jewel"></span></div>
+        <div class="lvl" id="lvl"></div>
+        <div id="bins" class="binslot"></div>
+      </div>
+      <div class="say">
+        <div id="banner" role="status" aria-live="polite"></div>
+        <div class="calstrip" id="cal" aria-label="Family calendar"></div>
+      </div>
+    </section>
+
+    <section class="plate clockplate time" aria-label="Time and weather">
+      <div class="clock num"><span id="clock"></span><small id="ampm"></small></div>
+      <div class="hello" id="hello"></div>
+      <div class="zones">
+        <div><small>India</small><b class="num" id="india"></b></div>
+        <div><small>Austin</small><b class="num" id="austin"></b></div>
+      </div>
+      <div class="wx" id="wx"></div>
+    </section>
+
+    <section class="plate lightplate" id="lights" aria-label="Favourite lights"></section>
+
+    <figure class="camwell cam" id="cam" role="button" tabindex="0" data-act="cam" aria-label="Front door camera">
+      <span class="screen"><img alt="Front door camera snapshot" id="camimg" hidden>
+      <figcaption class="cap"><span>Front Door</span><small id="camtime"></small></figcaption></span>
+    </figure>
+
+    <section class="plate carplate" id="cars" aria-label="Cars"></section>
+
+    <section class="plate peopleplate" aria-label="Who's home"><h2>Who’s home</h2><div id="people"></div></section>
+
+    <section class="plate actplate" aria-label="Quick actions"><h2>Quick actions</h2><div class="actions" id="actions"></div></section>
+
+    <section class="plate infoplate" aria-label="Alarm, garage and solar">
+      <div class="irow" id="alarm"></div>
+      <div class="irow" id="gdoor"></div>
+      <div class="irow" id="solar"></div>
+    </section>
+  </div>
+  <div class="subview" id="subview" hidden></div>
+</div>
+
+<dialog class="sheet" id="sheet"></dialog>
+<div id="toast" role="alert" hidden></div>
+</body>
+</html>

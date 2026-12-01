@@ -1,0 +1,112 @@
+// Soft Stone page (www/kiosk-home-stone): the Home layout that differs from the other two pages.
+// Rail, status card (sentence, lamp, alert buttons, bins pill, calendar strip), clock card, round lights,
+// cars, quick actions, the alarm/garage/solar card, and the pop-ups added for this page.
+const { chromium } = require('playwright');
+const BASE = 'http://localhost:8123', PAGE = BASE + '/local/' + (process.env.NAME || 'kiosk-home-stone') + (process.env.SINGLE ? '.html' : '/index.html');
+const R = []; const check = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'} ${n}${x ? ' (' + x + ')' : ''}`);
+const calls = async () => (await (await fetch(BASE + '/__log')).json()).calls;
+const setState = (id, s) => fetch(`${BASE}/__state?id=${encodeURIComponent(id)}&s=${encodeURIComponent(s)}`);
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const tokens = () => localStorage.setItem('hassTokens', JSON.stringify({ hassUrl: location.origin, clientId: location.origin + '/', access_token: 'x', refresh_token: 'r', expires: Date.now() + 3e6 }));
+
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
+  const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await p.addInitScript(tokens); await p.goto(PAGE); await sleep(1500);
+  const text = (sel) => p.locator(sel).first().textContent();
+  const open = () => p.locator('#sheet').evaluate((d) => d.open);
+  const close = async () => { await p.keyboard.press('Escape'); await sleep(250); };
+
+  // Rail: the home icon first, no separate Home tab, search at the foot.
+  check('rail starts with the home icon', await p.locator('#tabs > .homebtn[href="#home"]').count() === 1 && await p.locator('#tabs .tab .lbl', { hasText: /^Home$/ }).count() === 0);
+  check('rail has Security and Search', await p.locator('#tabs a[href="#security"]').count() === 1 && await p.locator('#tabs [data-act="entity-search"]').count() === 1);
+
+  // Status card: the mock starts with the garage and side door open → urgent, with the alert's buttons.
+  check('status card is red for the side door', await p.locator('#statusplate').getAttribute('data-level') === 'urgent' && /Act now/.test(await text('#lvl')));
+  check('sentence leads with the alert', /Garage and side doors open\./.test(await text('#banner .lead')), await text('#banner .status'));
+  check('alert buttons in the card', await p.locator('#banner [data-act="close-garage"]').count() === 1 && await p.locator('#banner [data-act="keep-side"]').count() === 1);
+
+  // Calendar strip: two events, tap for the rest.
+  check('two events in the status card', await p.locator('#cal .calitem').count() === 2);
+  await p.locator('#cal .calitem').first().click(); await sleep(300);
+  check('calendar pop-up lists the events', await open() && /Family calendar/.test(await text('#sheet h2')) && await p.locator('#sheet .evlist .ev').count() >= 2);
+  await close();
+
+  // Bins pill: the day before collection and collection day only.
+  check('no bins pill two days out', (await p.locator('#bins').innerHTML()).trim() === '');
+  await setState('sensor.general_waste', '1'); await setState('sensor.recycling', '1'); await sleep(500);
+  check('day before: Bins due tomorrow, with both bins', /Bins due tomorrow/.test(await text('#bins')) && await p.locator('#bins .wbin').count() === 2 && await p.locator('#bins .binbar.due').count() === 1);
+  await setState('sensor.general_waste', '0'); await setState('sensor.recycling', '0'); await sleep(500);
+  check('collection day: Keep bins out', /Keep bins out/.test(await text('#bins')) && await p.locator('#bins .binbar.out').count() === 1);
+  await setState('sensor.general_waste', '7'); await setState('sensor.recycling', '7'); await sleep(500);
+  check('other days: hidden', (await p.locator('#bins').innerHTML()).trim() === '');
+
+  // Clock card: date, India and Austin, weather.
+  check('clock card has India, Austin and weather', /India/.test(await text('.clockplate')) && /Austin/.test(await text('.clockplate')) && (await text('#india')).length > 3 && /°/.test(await text('#wx')));
+  check('clock card shows the date, not a greeting', !/Good (morning|afternoon|evening)/.test(await text('#hello')) && /\d/.test(await text('#hello')));
+
+  // Lights: six round buttons; a tap toggles.
+  check('six favourite lights', await p.locator('#lights .light').count() === 6);
+  const off = p.locator('#lights .light:not(.on):not(.unavailable)').first();
+  const lid = await off.getAttribute('data-arg'); await off.click(); await sleep(350);
+  check('round light toggles', await p.locator(`#lights [data-arg="${lid}"]`).evaluate((e) => e.classList.contains('on')) && (await calls()).at(-1) === 'homeassistant.toggle', lid);
+  check('All lights goes to the Lights view', await p.locator('#lights a.pillbtn[href="#lights"]').count() === 1);
+
+  // Quick actions: Good night (two taps), Good evening, Announce, More.
+  check('four quick actions', await p.locator('#actions .act').count() === 4);
+  await p.locator('#actions [data-act="call"]').click(); await sleep(300);
+  check('Good evening runs scene.good_evening', (await calls()).at(-1) === 'scene.turn_on');
+  let n = (await calls()).length;
+  await p.locator('#actions [data-act="good-night"]').click(); await sleep(200);
+  check('Good night asks for a second tap', (await calls()).length === n && /Tap again/.test(await text('#actions [data-act="good-night"]')));
+  await p.locator('#actions [data-act="good-night"]').click(); await sleep(300);
+  check('Good night runs on the second tap', (await calls()).at(-1) === 'scene.turn_on' && (await calls()).length === n + 1);
+  await p.locator('#actions [data-act="more-actions"]').click(); await sleep(300);
+  const more = await text('#sheet');
+  check('More holds Festive, Robbie, WiFi and Lost Phone', ['Festive', 'Robbie', 'Guest WiFi', 'Lost Phone'].every((w) => more.includes(w)), more.replace(/\s+/g, ' ').slice(0, 120));
+  await p.locator('#sheet [data-act="lost-phone"]').click(); await sleep(300);
+  check('Lost Phone asks for the passcode', await p.locator('#sheet #lpdial').count() === 1);
+  await close();
+
+  // Alarm, garage, solar.
+  await p.locator('#alarm [data-act="alarm-arm-home"]').click(); await sleep(300);
+  check('Arm opens the alarm code dial', await p.locator('#sheet #lpdial').count() === 1 && await p.locator('#sheet [data-chip]').count() === 2);
+  await close();
+  check('garage row is red while open', await p.locator('#gdoor').evaluate((e) => e.classList.contains('alert')));
+  n = (await calls()).length;
+  await p.locator('#gdoor [data-act="garage-toggle"]').click(); await sleep(400);
+  check('closing the garage shows its camera first', await open() && /Close the garage door\?/.test(await text('#sheet h2')) && await p.locator('#sheet #live').count() === 1 && (await calls()).length === n);
+  await close();
+  await p.locator('#solar [data-act="energy"]').click(); await sleep(300);
+  check('solar opens the energy pop-up', await open() && /Energy/.test(await text('#sheet h2')) && await p.locator('#sheet .eflow .enode').count() === 3);
+  await p.locator('#sheet [data-arg="#energy-dashboard"]').click(); await sleep(500);
+  check('energy pop-up opens the full dashboard', (await p.evaluate(() => location.hash)) === '#energy-dashboard' && !(await open()));
+  await p.locator('#tabs .homebtn').click(); await sleep(400);
+  check('home icon returns to Home', (await p.evaluate(() => location.hash)) === '#home' && await p.locator('#home-body').isVisible());
+
+  // Cars: a tap opens the car pop-up.
+  check('two car cards', await p.locator('#cars .carbtn').count() === 2);
+  await p.locator('#cars .carbtn').nth(1).click(); await sleep(300);
+  check('car card opens its pop-up', await open() && /Bluey/.test(await text('#sheet')));
+  await close();
+
+  // Every sub-view opens from the rail or a route and shows its content, then the home icon comes back.
+  for (const r of ['rooms', 'lights', 'homeclimate', 'security', 'music', 'energy-dashboard', 'living-room', 'kidsroom', 'garage', 'outdoor', 'laundry']) {
+    if (r === 'rooms') { await p.locator('#tabs [data-act="rooms"]').click(); await sleep(300); check('Rooms lists the rooms', await open() && await p.locator('#sheet [data-arg="#garage"]').count() === 1); await close(); continue; }
+    await p.evaluate((h) => { location.hash = h; }, `#${r}`); await sleep(500);
+    const shown = await p.locator('#subview').isVisible() && (await p.locator('#subview').innerHTML()).length > 200;
+    check(`view ${r} renders`, shown && !(await p.locator('#home-body').isVisible()));
+  }
+  await p.locator('#tabs .homebtn').click(); await sleep(400);
+
+  // When everything is put right, the card goes calm with a sentence about the house.
+  for (const [id, s] of [['binary_sensor.side_door_contact', 'off'], ['binary_sensor.garage_door_sensor_contact', 'off'], ['cover.garage_door_v2', 'closed']]) await setState(id, s);
+  await sleep(600);
+  const calm = await text('#banner .status');
+  check('calm: All clear plus who is home', await p.locator('#statusplate').getAttribute('data-level') === 'calm' && /^All clear\./.test(calm) && /Sushen's home/.test(calm), calm);
+
+  check('no page errors', !errs.length, errs.join(' | '));
+  await b.close();
+  console.log(R.join('\n'));
+})();
