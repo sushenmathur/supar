@@ -1431,7 +1431,10 @@ body { background-image: none; font-family: var(--font); }
 .person.home .mono::after { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
 .person .who { flex: 1; min-width: 0; display: grid; }
 .person .name { font-size: 18px; font-weight: 900; } .person .where { color: var(--ink-2); font-weight: 700; font-size: 14.5px; }
-.person .batt { font-weight: 800; font-size: 13.5px; color: var(--ink-2); }
+.person .batt { display: grid; justify-items: end; gap: 5px; font-weight: 800; font-size: 13.5px; color: var(--ink-2); }
+.person .batt i { width: 46px; height: 7px; border-radius: 4px; background: transparent; box-shadow: var(--pressed-sm); overflow: hidden; }
+.person .batt i::after { background: var(--ink-2); opacity: .7; }
+.person .batt.low i::after { background: var(--urgent); opacity: 1; } .person .batt.chg i::after { background: var(--ok); opacity: 1; }
 .person .batt.low { color: var(--urgent); } .person .batt.chg { color: var(--ok); }
 
 /* Quick actions */
@@ -1489,3 +1492,11 @@ body { background-image: none; font-family: var(--font); }
 :root[data-theme="dark"] .abtn { background: var(--ground); }
 :root[data-theme="dark"] .well { box-shadow: var(--pressed-sm); }
 :root[data-theme="dark"] .sheet .chip, :root[data-theme="dark"] .sheet .b { background: var(--ground); }
+/* Code dial keys in stone: raised, pressed on tap; the tick key stays green. */
+.lpkey { background: var(--ground); border: 0; box-shadow: var(--raised-sm); }
+.lpkey:active { transform: none; background: var(--ground); color: var(--accent-warm); box-shadow: var(--pressed-sm); }
+.lpkey.ok { background: var(--good); color: #fff; box-shadow: var(--raised-sm); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lpkey { background: var(--ground); border: 0; box-shadow: var(--raised-sm); }
+  :root:not([data-theme="light"]) .lpkey.ok { background: #2f7a52; color: #fff; } }
+:root[data-theme="dark"] .lpkey { background: var(--ground); border: 0; box-shadow: var(--raised-sm); }
+:root[data-theme="dark"] .lpkey.ok { background: #2f7a52; color: #fff; }

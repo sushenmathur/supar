@@ -117,7 +117,7 @@ const regions = {
       const hasPic = face.startsWith('<img');
       return `<button type="button" class="person${place === 'Home' ? ' home' : ''}" data-act="person" data-arg="${p.id}" aria-haspopup="dialog"><span class="mono${hasPic ? ' pic' : ''}">${face}</span>
         <span class="who"><span class="name">${esc(first)}</span><span class="where">${esc(place)}</span></span>
-        <span class="batt num${band === 'low' ? ' low' : ''}${charging ? ' chg' : ''}" title="${charging ? 'Charging' : 'Phone battery'}">${Number.isFinite(batt) ? `${Math.round(batt)}%` : '—'}</span></button>`;
+        <span class="batt num${band === 'low' ? ' low' : ''}${charging ? ' chg' : ''}" title="${charging ? 'Charging' : 'Phone battery'}">${Number.isFinite(batt) ? `${Math.round(batt)}%` : '—'}<i style="--lvl:${Number.isFinite(batt) ? Math.round(batt) : 0}%">${charging ? '<b class="fillup"></b>' : ''}</i></span></button>`;
     }).join('');
   },
 

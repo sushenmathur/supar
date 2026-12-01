@@ -1,7 +1,7 @@
 # Kiosk page tests
 
-Tests for the two kiosk pages, `homeassistant/www/kiosk-home/` (block print) and `homeassistant/www/kiosk-home-glass/`
-(Warm Stone Glass). Nothing here is served by Home Assistant.
+Tests for the three kiosk pages, `homeassistant/www/kiosk-home/` (block print), `homeassistant/www/kiosk-home-glass/`
+(Warm Stone Glass) and `homeassistant/www/kiosk-home-stone/` (Soft Stone). Nothing here is served by Home Assistant.
 
 | Layer | What it checks | Run |
 |---|---|---|
@@ -21,6 +21,7 @@ pages from the repo, so rebuild the single files after a change:
 ```
 node tools/kiosk-home/build-single.mjs
 node tools/kiosk-home/build-single.mjs --name kiosk-home-glass
+node tools/kiosk-home/build-single.mjs --name kiosk-home-stone
 ```
 
 ## End-to-end
@@ -49,6 +50,7 @@ leaks between them, and prints one line per suite. Options: `--page kiosk-home`,
 | `media` | The Media pop-up: each player listed once and in order, the hero's controls and volume slider, row buttons, power (TV, bedroom TV switch, others), the TV remote, artwork only through Home Assistant, the progress clock |
 | `alarm` | A wrong passcode shows "Access denied" and leaves the alarm alone, for arm home, arm away and disarm, in six set-ups: the script with an alarm without a code, with one that rejects wrong codes, with one that ignores them silently (like Alarmo); no script with an alarm code; no script and no code; and the script passing while the alarm's own code differs |
 | `glass` | Glass-only layout: ticker, calendar stamps, spacing, Kids Rooms |
+| `stone` | Soft Stone only: rail, status sentence and lamp, alert buttons, bins pill (day before / on the day / hidden), calendar strip, clock card, round lights, quick actions and More, alarm dial, garage camera check, Energy pop-up to `#energy-dashboard`, car pop-up, every sub-view. The suites that start from the classic Home layout (rooms row, TV/media tiles, energy card, bins tile, Robbie and Arm away on Home) run on the other two pages only. |
 | `single` | The single-file build: Kiosk Satellite on/off, sign-in message, core actions |
 | `perf.cjs` | Not in the runner: `NAME=kiosk-home node e2e/suites/perf.cjs home` measures frames and layout work on a 4× throttled CPU |
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// End-to-end regression for the kiosk pages. Runs every suite in suites/ against both pages
-// (www/kiosk-home and www/kiosk-home-glass) and both builds (the folder and the single .html file), each
+// End-to-end regression for the kiosk pages. Runs every suite in suites/ against the three pages
+// (www/kiosk-home, www/kiosk-home-glass and www/kiosk-home-stone) and both builds (the folder and the single .html file), each
 // against a fresh fake Home Assistant (mock-ha.mjs), so no state leaks from one suite into the next.
 //
 //   node tests/kiosk-home/e2e/run.mjs                 everything
@@ -16,22 +16,28 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PORT = 8123;
 const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
-const pages = (arg('--page') ?? 'kiosk-home,kiosk-home-glass').split(',');
+const pages = (arg('--page') ?? 'kiosk-home,kiosk-home-glass,kiosk-home-stone').split(',');
 const only = arg('--suite')?.split(',');
 const builds = process.argv.includes('--quick') ? [''] : ['', '1'];
 
 // [suite, mock env, run env, pages it applies to (default all), builds (default all)]
+// CLASSIC: suites that start from the block print / glass Home layout (rooms row, TV and media tiles, the energy
+// card, the bins tile, Robbie and Arm away on Home). Soft Stone moved those into pop-ups; its own Home is covered by
+// the stone suite, which also opens every sub-view, and the shared pop-up logic is the same code in all three pages.
+const CLASSIC = ['kiosk-home', 'kiosk-home-glass'];
 const SUITES = [
-  ['home'], ['views'], ['fixes'], ['fit'], ['live'], ['charging'], ['energy'], ['six'], ['bins'],
-  ['tv', { MOCK_TV: '1' }], ['media', { MOCK_MEDIA: '1' }], ['banner'], ['theme'], ['music', { MOCK_KS_MUSIC: '1' }], ['music', {}, { MODE: 'none' }],
-  ['cars', {}, { LOGOS: '1' }], ['cars', { MOCK_NO_LOGOS: '1' }, { LOGOS: '' }],
-  ['person', { MOCK_PERSON: '1' }], ['robbie', { MOCK_ROBBIE: '1' }], ['entity-search', { MOCK_SEARCH: '1' }],
-  ['single', {}, {}, null, ['']],                         // loads the single file itself
+  ['home', {}, {}, CLASSIC], ['views', {}, {}, CLASSIC], ['fixes', {}, {}, CLASSIC], ['fit'], ['live'], ['charging'],
+  ['energy', {}, {}, CLASSIC], ['six', {}, {}, CLASSIC], ['bins', {}, {}, CLASSIC],
+  ['tv', { MOCK_TV: '1' }, {}, CLASSIC], ['media', { MOCK_MEDIA: '1' }, {}, CLASSIC], ['banner', {}, {}, CLASSIC], ['theme'], ['music', { MOCK_KS_MUSIC: '1' }], ['music', {}, { MODE: 'none' }],
+  ['cars', {}, { LOGOS: '1' }, CLASSIC], ['cars', { MOCK_NO_LOGOS: '1' }, { LOGOS: '' }, CLASSIC],
+  ['person', { MOCK_PERSON: '1' }], ['robbie', { MOCK_ROBBIE: '1' }, {}, CLASSIC], ['entity-search', { MOCK_SEARCH: '1' }, {}, CLASSIC],
+  ['single', {}, {}, CLASSIC, ['']],                      // loads the single file itself
+  ['stone', {}, {}, ['kiosk-home-stone']],                // Soft Stone's Home, in both builds
   ['glass', { MOCK_LONG: '1' }, {}, ['kiosk-home-glass']],
   // Alarm keypad, every way it can be set up (see suites/alarm.cjs).
-  ['alarm', {}, { MODE: 'script' }], ['alarm', { MOCK_ALARM_CODE: '1' }, { MODE: 'panel' }], ['alarm', { MOCK_ALARM_SILENT: '1' }, { MODE: 'silent' }],
-  ['alarm', { MOCK_ALARM_SILENT: '1', MOCK_NO_ALARM_SCRIPT: '1' }, { MODE: 'direct' }], ['alarm', { MOCK_NO_ALARM_SCRIPT: '1' }, { MODE: 'missing' }],
-  ['alarm', { MOCK_ALARM_MISMATCH: '1' }, { MODE: 'mismatch' }],
+  ['alarm', {}, { MODE: 'script' }, CLASSIC], ['alarm', { MOCK_ALARM_CODE: '1' }, { MODE: 'panel' }, CLASSIC], ['alarm', { MOCK_ALARM_SILENT: '1' }, { MODE: 'silent' }, CLASSIC],
+  ['alarm', { MOCK_ALARM_SILENT: '1', MOCK_NO_ALARM_SCRIPT: '1' }, { MODE: 'direct' }, CLASSIC], ['alarm', { MOCK_NO_ALARM_SCRIPT: '1' }, { MODE: 'missing' }, CLASSIC],
+  ['alarm', { MOCK_ALARM_MISMATCH: '1' }, { MODE: 'mismatch' }, CLASSIC],
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
