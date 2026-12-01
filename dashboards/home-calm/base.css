@@ -97,3 +97,39 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 .demo-bar kbd { font: inherit; opacity: .6; margin-left: 4px; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation: none !important; } }
+
+/* security pop-up: controls on the left, cameras on the right */
+.sheet.wide { width: 1188px; max-height: 748px; }
+.sec { display: grid; grid-template-columns: 372px 1fr; gap: 24px; }
+.sec-left { display: grid; gap: 10px; align-content: start; }
+.sec h3 { margin: 8px 0 0; font-size: 14px; font-weight: 700; color: var(--ink-2); }
+.sheet-foot.tight { margin-top: 0; } .sheet-foot.tight .btn { flex: 1; }
+.btn.sm { min-height: 48px; padding: 0 16px; font-size: 15px; }
+.btn.wide { width: 100%; }
+.row.alert { background: var(--alert-bg, #c2382b); color: #fff; } .row.alert small, .row.alert > .ic { color: #fff; } .row.alert .btn { background: rgba(255, 255, 255, .18); color: #fff; box-shadow: none; }
+.doors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.door { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 6px 10px; border-radius: var(--row-radius, 14px); background: var(--row); }
+.door .ic { width: 18px; height: 18px; color: var(--ink-2); }
+.door b { display: block; font-size: 13.5px; } .door small { color: var(--ink-2); font-size: 12px; }
+.door.open { background: var(--alert-bg, #c2382b); color: #fff; } .door.open small, .door.open .ic { color: #fff; }
+.motion { display: grid; gap: 6px; }
+.mo { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-2); }
+.mo .ic { width: 18px; height: 18px; } .mo.on { color: var(--ink); font-weight: 650; } .mo.on .ic { color: var(--warn); }
+.cams { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; align-content: start; }
+.camtile { position: relative; aspect-ratio: 16 / 10; border-radius: var(--row-radius, 14px); overflow: hidden; text-align: left; }
+.camtile:first-child { grid-column: span 2; grid-row: span 2; }
+.camtile .ca, .camtile .ca svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.camtile .cc { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 12px 9px; color: #fff; background: linear-gradient(transparent, rgba(15, 10, 6, .65)); }
+.camtile b { display: block; font-size: 15px; } .camtile small { font-size: 12px; opacity: .85; }
+.camtile:first-child b { font-size: 19px; }
+/* lost-phone passcode */
+.pinwrap { display: grid; grid-template-columns: 1fr 300px; gap: 32px; align-items: start; }
+.pinside { display: grid; gap: 22px; }
+.seg.two { grid-template-columns: 1fr 1fr; }
+.pindots { display: flex; gap: 18px; justify-content: center; padding: 10px 0; }
+.pindots i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--ink-2); transition: background .15s, transform .15s; }
+.pindots i.on { background: var(--ink); border-color: var(--ink); transform: scale(1.1); }
+.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.keypad button { height: 64px; border-radius: var(--btn-radius, 16px); background: var(--chip); font-size: 24px; font-weight: 700; display: grid; place-items: center; }
+.keypad button[data-key="clear"] { font-size: 15px; }
+a.btn { text-decoration: none; color: inherit; } a.btn.primary { color: var(--bg-solid, var(--bg)); }

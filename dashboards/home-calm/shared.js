@@ -53,6 +53,9 @@ const ICONS = {
   volume: '<path d="M4 9.5v5h3.5L13 19V5L7.5 9.5z"/><path d="M16.5 9a4 4 0 0 1 0 6"/>',
   grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
   qr: '<rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 20.5h1M20.5 14v1"/>',
+  sunset: '<path d="M3 18h18M6 14a6 6 0 0 1 12 0"/><path d="M12 4v3M4.6 7.6l2 2M19.4 7.6l-2 2M8 21h8"/>',
+  eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  back: '<path d="M20 6H9l-6 6 6 6h11z"/><path d="m12.5 9.5 5 5M17.5 9.5l-5 5"/>',
   leaf: '<path d="M5 19c0-9 5-14 15-14 0 10-5 15-14 15"/><path d="M5 19 13 11"/>',
 };
 
@@ -95,6 +98,12 @@ const HOME = {
   alarm: 'Disarmed',
   festive: false,
   robbie: 'Docked',
+  garage: 'Closed',
+  lock: 'Locked',
+  doors: [ { n: 'Front', open: false }, { n: 'Screen', open: false }, { n: 'Garage', open: false }, { n: 'Hallway', open: false }, { n: 'Patio', open: false }, { n: 'Side', open: false }, { n: 'Laundry', open: false } ],
+  cameras: [ { n: 'Driveway', at: '5:06 pm', f: 'hue-rotate(-20deg) saturate(1.2)' }, { n: 'Front door', at: '5:06 pm', f: 'none' }, { n: 'Garage', at: '5:04 pm', f: 'hue-rotate(180deg) saturate(.7)' },
+    { n: 'Patio', at: '5:06 pm', f: 'sepia(.4) saturate(1.3)' }, { n: 'Backyard', at: '5:06 pm', f: 'hue-rotate(60deg) saturate(1.4)' }, { n: 'Laundry', at: '5:04 pm', f: 'grayscale(.6) brightness(1.1)' }, { n: 'Side access', at: '5:04 pm', f: 'grayscale(1) brightness(.45)' } ],
+  motion: [ { n: 'Patio presence', on: true }, { n: 'Patio motion', on: true }, { n: 'Backyard motion', on: false } ],
   media: { playing: true, title: 'How to Make Gravy', artist: 'Paul Kelly', where: 'Kitchen speaker', vol: 35 },
   climate: { mode: 'off', set: 24, room: 27 },
   level: 'calm', // calm | warn | urgent (demo cycles these)
@@ -181,6 +190,12 @@ function renderValues() {
   set('[data-export]', `${e.export.toFixed(1)} kW`);
   set('[data-today]', `$${e.today.toFixed(2)}`);
   set('[data-alarm]', HOME.alarm);
+  set('[data-garage]', HOME.garage);
+  set('[data-garage-act]', HOME.garage === 'Closed' ? 'Open' : 'Close');
+  set('[data-lock]', HOME.lock);
+  set('[data-lock-act]', HOME.lock === 'Locked' ? 'Unlock' : 'Lock');
+  $$('[data-garage-row]').forEach((n) => n.classList.toggle('alert', HOME.garage === 'Open'));
+  $$('[data-lock-row]').forEach((n) => n.classList.toggle('alert', HOME.lock === 'Unlocked'));
   set('[data-robbie]', HOME.robbie);
   set('[data-festive]', HOME.festive ? 'On' : 'Off');
   set('[data-temp]', `${HOME.weather.temp}°`);
@@ -208,6 +223,12 @@ function renderValues() {
     const row = n.closest('.row'); if (row) { row.classList.toggle('on', on); const r = $('input[type=range]', row); if (r) r.disabled = !on; const s = $('.rs', row); if (s) s.textContent = on ? `${light(id).b}%` : 'Off'; }
   });
 }
+// Alert level and the doors it is about stay in step both ways.
+function fromLevel() {
+  HOME.garage = HOME.level === 'warn' ? 'Open' : 'Closed'; HOME.doors[2].open = HOME.level === 'warn';
+  HOME.lock = HOME.level === 'urgent' ? 'Unlocked' : 'Locked'; HOME.doors[0].open = HOME.level === 'urgent';
+}
+function toLevel() { HOME.level = HOME.lock === 'Unlocked' ? 'urgent' : HOME.garage === 'Open' ? 'warn' : 'calm'; HOME.doors[0].open = HOME.lock === 'Unlocked' && HOME.doors[0].open; }
 function render() { renderStatus(); renderValues(); }
 
 // ---------------------------------------------------------------- favourites (markup shared, styling per option)
@@ -256,14 +277,15 @@ const SHEETS = {
     `<div class="rows two">${HOME.lights.map((l) => `<div class="row light-row">${icon(l.icon)}<div class="rt"><b>${l.name}</b><small>${l.room} · <span class="rs"></span></small><input type="range" min="1" max="100" value="${l.b}" data-dim="${l.id}" aria-label="${l.name} brightness"></div>${sw(`light:${l.id}`, l.name)}</div>`).join('')}</div>
      <div class="sheet-foot"><button class="btn" data-all-off type="button">${icon('moon')}<span>Turn everything off</span></button></div>` }),
   rooms: () => ({ title: 'Rooms', sub: 'Six rooms', body: `<div class="rows two">${HOME.rooms.map((r) => row(r.icon, r.name, r.sub, icon('chevron', 'ic chev'))).join('')}</div>` }),
-  camera: () => ({ title: 'Front door', sub: 'Camera · updated 4:18 pm', body:
-    `<div class="cam-big">${camArt()}<span class="cam-tag">Sample image</span></div>
-     <div class="sheet-foot"><button class="btn" type="button" data-toast-msg="Snapshot refreshed">${icon('camera')}<span>Refresh</span></button><button class="btn primary" data-confirm="unlock" type="button">${icon('lock')}<span>Unlock front door</span></button></div>` }),
+  camera: (n = 'Front door') => { const c = HOME.cameras.find((x) => x.n === n) || HOME.cameras[1]; return { title: c.n, sub: `Camera · updated ${c.at}`, body:
+    `<div class="cam-big" style="filter:${c.f}">${camArt()}<span class="cam-tag">Sample image</span></div>
+     <div class="sheet-foot"><button class="btn" type="button" data-toast-msg="Snapshot refreshed">${icon('camera')}<span>Refresh</span></button><button class="btn primary" data-confirm="unlock" type="button">${icon('lock')}<span>Unlock front door</span></button></div>` }; },
   energy: () => { const e = HOME.energy; return { title: 'Energy', sub: `Day rate · $${e.rate.toFixed(2)}/kWh`, body:
     `<div class="flow"><div>${icon('sun')}<b>${e.solar.toFixed(1)} kW</b><small>Solar</small></div><i></i><div>${icon('home')}<b>${Math.round(e.home * 1000)} W</b><small>Home</small></div><i></i><div>${icon('tower')}<b>${e.export.toFixed(1)} kW</b><small>Exporting</small></div></div>
      <div class="rows two">${row('bolt', `$${e.today.toFixed(2)} today`, `$${e.sold.toFixed(2)} sold back`)}${row('calendar', `$${e.bill.toFixed(2)} bill to date`, `About $${e.estimate.toFixed(2)} by the end of the bill`)}
      ${HOME.cars.map((c) => row('car', c.name, `${c.where} · ${c.charge}% · ${c.state}`)).join('')}</div>
-     <p class="note">${icon('leaf')} The house is ${e.self}% self-powered right now.</p>` }; },
+     <p class="note">${icon('leaf')} The house is ${e.self}% self-powered right now.</p>
+     <div class="sheet-foot"><a class="btn primary" href="#energy-dashboard" data-nav="energy-dashboard">${icon('bolt')}<span>Open full energy dashboard</span></a></div>` }; },
   people: () => ({ title: 'Who’s home', sub: 'Phones report location', body:
     `<div class="rows">${HOME.people.map((p) => row('person', p.name, `${p.where} · phone ${p.battery}%`, `<span class="pill ${p.home ? 'ok' : ''}">${p.home ? 'Home' : 'Away'}</span>`)).join('')}
      ${row('kids', 'Samar and Shanaya', 'Kids room occupied')}</div>` }),
@@ -272,6 +294,21 @@ const SHEETS = {
   calendar: () => ({ title: 'Family calendar', sub: 'Next three', body:
     `<div class="rows">${HOME.calendar.map((c) => `<div class="row cal"><span class="day"><small>${c.day}</small>${c.date}</span><div class="rt"><b>${c.title}</b><small>${c.when}</small></div></div>`).join('')}
      ${row('bin', 'Bins go out Tuesday', 'Red and yellow lids')}</div>` }),
+  security: () => { const open = HOME.doors.filter((d) => d.open).length; return { title: 'Security and access', sub: `Alarm <span data-alarm></span> · ${open ? `${open} door${open > 1 ? 's' : ''} open` : 'all doors closed'}`, wide: true, body:
+    `<div class="sec">
+      <div class="sec-left">
+        <div class="row">${icon('shield')}<div class="rt"><b>Home alarm</b><small data-alarm></small></div></div>
+        <div class="sheet-foot tight"><button class="btn" data-confirm="arm:Armed home" type="button">${icon('home')}<span>Arm home</span></button><button class="btn" data-confirm="arm:Armed away" type="button">${icon('lock')}<span>Arm away</span></button></div>
+        <div class="row" data-garage-row>${icon('garage')}<div class="rt"><b>Garage door</b><small data-garage></small></div><button class="btn sm" data-confirm="garage" type="button"><span data-garage-act></span></button></div>
+        <div class="row" data-lock-row>${icon('lock')}<div class="rt"><b>Front door lock</b><small data-lock></small></div><button class="btn sm" data-confirm="lock" type="button"><span data-lock-act></span></button></div>
+        <h3>Doors</h3>
+        <div class="doors">${HOME.doors.map((d) => `<span class="door ${d.open ? 'open' : ''}">${icon('door')}<span><b>${d.n}</b><small>${d.open ? 'Open' : 'Closed'}</small></span></span>`).join('')}</div>
+        <h3>Motion</h3>
+        <div class="motion">${HOME.motion.map((m) => `<span class="mo ${m.on ? 'on' : ''}">${icon('eye')}${m.n}: ${m.on ? 'detected' : 'clear'}</span>`).join('')}</div>
+      </div>
+      <div class="cams">${HOME.cameras.map((c) => `<button class="camtile" type="button" data-open="camera" data-arg="${c.n}"><span class="ca" style="filter:${c.f}">${camArt()}</span><span class="cc"><b>${c.n}</b><small>Updated ${c.at}</small></span></button>`).join('')}</div>
+    </div>
+    <p class="note">${icon('shield')} Disarming asks for the code on the alarm keypad, never here. Camera images are samples.</p>` }; },
   alarm: () => ({ title: 'Home alarm', sub: `<span data-alarm></span>`, body:
     `<div class="rows">${row('garage', 'Garage door', 'Closed')}${row('door', 'Front door', HOME.level === 'urgent' ? 'Unlocked · open' : 'Locked · closed')}${row('shield', 'Patio and laundry', 'Closed')}</div>
      <div class="sheet-foot"><button class="btn" data-confirm="arm:Armed home" type="button">${icon('home')}<span>Arm home</span></button><button class="btn" data-confirm="arm:Armed away" type="button">${icon('lock')}<span>Arm away</span></button><button class="btn" data-confirm="arm:Disarmed" type="button">${icon('shield')}<span>Disarm</span></button></div>
@@ -292,8 +329,16 @@ const SHEETS = {
       <button class="row tap" data-toggle-festive data-act="festive" type="button">${icon('sparkle')}<div class="rt"><b>Festive lights</b><small data-festive></small></div></button>
       <button class="row tap" data-open="rooms" type="button">${icon('rooms')}<div class="rt"><b>Rooms</b><small>Living, Kids, Garage and more</small></div></button>
     </div>` }),
-  lostphone: () => ({ title: 'Lost phone', sub: 'Rings even on silent', body:
-    `<div class="sheet-foot">${HOME.people.map((p) => `<button class="btn" type="button" data-toast-msg="Ringing ${p.name}'s phone">${icon('phone')}<span>Ring ${p.name}</span></button>`).join('')}</div>` }),
+  lostphone: () => { pin = ''; whoRing = HOME.people[0].name; return { title: 'Lost phone', sub: 'Rings even on silent. Enter the family passcode first.', body:
+    `<div class="pinwrap">
+      <div class="pinside">
+        <div class="seg two" role="radiogroup" aria-label="Whose phone">${HOME.people.map((p, i) => `<button type="button" role="radio" data-ring-who="${p.name}" aria-checked="${i === 0}">${p.name}</button>`).join('')}</div>
+        <div class="pindots" aria-label="Passcode entered" data-pindots>${'<i></i>'.repeat(4)}</div>
+        <button class="btn primary wide" data-ring disabled type="button">${icon('phone')}<span>Ring phone</span></button>
+        <p class="note">${icon('lock')} Home Assistant checks the code. It is never stored in this page.</p>
+      </div>
+      <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button type="button" data-key="${n}">${n}</button>`).join('')}<button type="button" data-key="clear">Clear</button><button type="button" data-key="0">0</button><button type="button" data-key="back" aria-label="Delete">${icon('back')}</button></div>
+    </div>` }; },
   wifi: () => ({ title: 'Guest WiFi', sub: 'Point a phone camera here', body:
     `<div class="qr"><svg viewBox="0 0 29 29" aria-label="Sample QR code">${qrish()}</svg><span class="cam-tag">Sample code</span></div>` }),
   announce: () => ({ title: 'Announce', sub: 'Kitchen and living speakers', body:
@@ -314,10 +359,17 @@ function qrish() {
 }
 
 let lastFocus = null;
-function openSheet(name) {
-  const def = SHEETS[name]?.(); if (!def) return;
+let pin = '';
+let whoRing = '';
+function renderPin() {
+  $$('[data-pindots] i').forEach((d, i) => d.classList.toggle('on', i < pin.length));
+  const r = $('[data-ring]'); if (r) r.disabled = pin.length < 4;
+  $$('[data-ring-who]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.ringWho === whoRing)));
+}
+function openSheet(name, arg) {
+  const def = SHEETS[name]?.(arg); if (!def) return;
   const sh = $('[data-sheet]'); const scrim = $('[data-scrim]');
-  sh.dataset.kind = name;
+  sh.dataset.kind = name; sh.classList.toggle('wide', !!def.wide);
   $('[data-sheet-title]').textContent = def.title;
   $('[data-sheet-sub]').innerHTML = def.sub || '';
   $('[data-sheet-body]').innerHTML = def.body;
@@ -361,8 +413,10 @@ function wire() {
       const [k, v] = c.dataset.confirm.split(':');
       if (k === 'arm') { HOME.alarm = v; toast(`Alarm: ${v.toLowerCase()}`); }
       if (k === 'unlock') toast('Front door unlocked for 30 seconds');
+      if (k === 'garage') { HOME.garage = HOME.garage === 'Closed' ? 'Open' : 'Closed'; HOME.doors[2].open = HOME.garage === 'Open'; toast(HOME.garage === 'Open' ? 'Garage opening' : 'Garage closing'); toLevel(); }
+      if (k === 'lock') { HOME.lock = HOME.lock === 'Locked' ? 'Unlocked' : 'Locked'; toast(`Front door ${HOME.lock.toLowerCase()}`); toLevel(); }
       if (k === 'goodnight') { HOME.lights.forEach((l) => { l.on = false; }); toast('Good night. Lights off, doors checked.'); }
-      if (k === 'status') { toast(ALERTS[HOME.level].done); HOME.level = 'calm'; }
+      if (k === 'status') { toast(ALERTS[HOME.level].done); HOME.level = 'calm'; fromLevel(); }
       render();
     });
     const lt = t.closest('[data-light]');
@@ -370,10 +424,11 @@ function wire() {
     const s = t.closest('[data-sw]');
     if (s) { const [, id] = s.dataset.sw.split(':'); const l = light(id); l.on = !l.on; return render(); }
     const op = t.closest('[data-open]');
-    if (op) { closeNow(); return openSheet(op.dataset.open); }
+    if (op) { closeNow(); return openSheet(op.dataset.open, op.dataset.arg); }
     const act = t.closest('[data-act]');
     if (act) {
       const a = act.dataset.act;
+      if (a === 'evening') { ['kitchen', 'dining', 'lamp'].forEach((id) => { const l = light(id); l.on = true; l.b = 60; }); toast('Good evening. Kitchen, dining and lamp at 60%.'); }
       if (a === 'festive') { HOME.festive = !HOME.festive; toast(HOME.festive ? 'Festive lights on' : 'Festive lights off'); }
       if (a === 'robbie') { HOME.robbie = HOME.robbie === 'Docked' ? 'Cleaning' : 'Docked'; toast(HOME.robbie === 'Cleaning' ? 'Robbie is off to clean' : 'Robbie is heading home'); }
       return render();
@@ -384,12 +439,19 @@ function wire() {
     if (ts) { HOME.climate.set = Math.min(30, Math.max(16, HOME.climate.set + Number(ts.dataset.tempStep))); return setClimate(); }
     const md = t.closest('[data-mode]');
     if (md) { HOME.climate.mode = md.dataset.mode; return setClimate(); }
+    const key = t.closest('[data-key]');
+    if (key) { const k = key.dataset.key; pin = k === 'clear' ? '' : k === 'back' ? pin.slice(0, -1) : (pin + k).slice(0, 8); return renderPin(); }
+    const rw = t.closest('[data-ring-who]');
+    if (rw) { whoRing = rw.dataset.ringWho; return renderPin(); }
+    if (t.closest('[data-ring]')) { pin = ''; toast(`Code accepted. Ringing ${whoRing}'s phone.`); return closeSheet(); }
+    const nv = t.closest('[data-nav]');
+    if (nv) { e.preventDefault(); closeSheet(); return toast(`Would open the #${nv.dataset.nav} page`); }
     const tm = t.closest('[data-toast-msg]');
     if (tm) return toast(tm.dataset.toastMsg);
     if (t.closest('[data-speak]')) { toast(`Announcing: “${$('[data-say]').value}”`); return closeSheet(); }
     if (t.closest('[data-close]') || t.closest('[data-scrim]')) return closeSheet();
     if (t.closest('[data-theme-btn]')) return cycleTheme();
-    if (t.closest('[data-demo]')) { const order = ['calm', 'warn', 'urgent']; HOME.level = order[(order.indexOf(HOME.level) + 1) % 3]; return render(); }
+    if (t.closest('[data-demo]')) { const order = ['calm', 'warn', 'urgent']; HOME.level = order[(order.indexOf(HOME.level) + 1) % 3]; fromLevel(); return render(); }
   });
   document.addEventListener('input', (e) => {
     const d = e.target.closest('[data-dim]');
