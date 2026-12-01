@@ -57,6 +57,7 @@ const ICONS = {
   eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
   back: '<path d="M20 6H9l-6 6 6 6h11z"/><path d="m12.5 9.5 5 5M17.5 9.5l-5 5"/>',
   gauge: '<path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 17 4-5"/>',
+  recycle: '<path d="M7 19H4.5a1.8 1.8 0 0 1-1.5-2.7l2.6-4.5M10 5.6l1-1.8a1.8 1.8 0 0 1 3 0l2.6 4.5M17 19h2.5a1.8 1.8 0 0 0 1.5-2.7L19.4 13"/><path d="m14 16-3 3 3 3M8.5 8.5 7.4 12.6 3.3 11.5M15.5 8.5l4.1-1.1 1.1 4.1"/>',
   leaf: '<path d="M5 19c0-9 5-14 15-14 0 10-5 15-14 15"/><path d="M5 19 13 11"/>',
 };
 
@@ -96,15 +97,17 @@ const HOME = {
   energy: { solar: 2.9, home: 0.894, export: 2.0, today: 0.82, sold: 0.55, bill: 76.72, estimate: 153.44, rate: 0.38, self: 100 },
   cars: [
     { name: 'Sorento', make: 'Kia Sorento PHEV', body: 'suv', paint: '#b9bcc0', where: 'Home', charge: 100, state: 'Not charging', moving: 'Parked',
-      stats: [ ['plug', 'Charge power', '0 W'], ['bolt', 'Last charge', '6.7 kWh'], ['plug', 'Charger', 'Off'], ['car', 'On road', 'Parked'], ['home', 'Location', 'At home'] ] },
+      stats: [ ['plug', 'Charge power', '0 W'], ['bolt', 'Last charge', '6.7 kWh'], ['plug', 'Charger', 'Off', 'kia-charger'], ['car', 'On road', 'Parked'], ['home', 'Location', 'At home'] ] },
     { name: 'Bluey', make: 'Tesla Model 3', body: 'sedan', paint: '#24459a', where: 'Home', charge: 50, state: 'Not charging', moving: 'Parked',
-      stats: [ ['gauge', 'Range', '202.9 km'], ['bolt', 'Last charge', '21.9 kWh'], ['lock', 'Lock', 'Locked'], ['car', 'Boot', 'Closed'], ['plug', 'Charger', 'Idle'] ] },
+      stats: [ ['gauge', 'Range', '202.9 km'], ['bolt', 'Last charge', '21.9 kWh'], ['lock', 'Lock', 'Locked', 'bluey-lock'], ['car', 'Boot', 'Closed'], ['plug', 'Charger', 'Idle'] ] },
   ],
   weather: { temp: 25, text: 'Partly cloudy', place: 'Griffin', hi: 29, lo: 21, icon: 'cloudsun' },
   alarm: 'Disarmed',
   festive: false,
   robbie: 'Docked',
   garage: 'Closed',
+  keepGarage: false,
+  bins: { list: [ ['General', '#c8372b'], ['Recycling', '#e3b21c'] ], day: null }, // day: demo override (1 Mon, 2 Tue, other)
   lock: 'Locked',
   doors: [ { n: 'Front', open: false }, { n: 'Screen', open: false }, { n: 'Garage', open: false }, { n: 'Hallway', open: false }, { n: 'Patio', open: false }, { n: 'Side', open: false }, { n: 'Laundry', open: false } ],
   cameras: [ { n: 'Driveway', at: '5:06 pm', f: 'hue-rotate(-20deg) saturate(1.2)' }, { n: 'Front door', at: '5:06 pm', f: 'none' }, { n: 'Garage', at: '5:04 pm', f: 'hue-rotate(180deg) saturate(.7)' },
@@ -117,7 +120,7 @@ const HOME = {
 
 const ALERTS = {
   calm: null,
-  warn: { lead: 'The garage has been open 12 minutes.', rest: 'Everything else is settled.', act: 'Close garage', done: 'Garage closed.' },
+  warn: { lead: 'The garage has been open 12 minutes.', rest: 'Everything else is settled.', act: 'Close garage', done: 'Garage closed.', more: [['keep-garage', 'Keep garage open'], ['snooze', 'Snooze 30 min']] },
   urgent: { lead: 'The front door is unlocked and open.', rest: 'Since 4:11 pm, with Sushen home.', act: 'Lock front door', done: 'Front door locked.' },
 };
 
@@ -166,7 +169,7 @@ function clocks() {
 // ---------------------------------------------------------------- status sentence (the hero)
 function statusParts() {
   const a = ALERTS[HOME.level];
-  if (a) return { level: HOME.level, lead: a.lead, rest: a.rest, act: a.act };
+  if (a) return { level: HOME.level, lead: a.lead, rest: a.rest, act: a.act, more: a.more || [] };
   const [s, p] = HOME.people;
   const people = s.home && p.home ? "Everyone's home" : s.home ? `${s.name}'s home and ${p.name}'s ${p.where.toLowerCase()}` : p.home ? `${p.name}'s home and ${s.name}'s out` : 'Nobody is home';
   const e = HOME.energy;
@@ -178,6 +181,10 @@ function renderStatus() {
   document.documentElement.dataset.level = st.level;
   $$('[data-status]').forEach((n) => {
     n.innerHTML = `<span class="lead">${st.lead}</span> <span class="rest">${st.rest}</span>`;
+  });
+  $$('[data-status-more]').forEach((box) => {
+    const html = (st.more || []).map(([k, t]) => `<button class="btn ghost" type="button" data-alert-act="${k}"><span>${t}</span></button>`).join('');
+    if (box.innerHTML !== html) box.innerHTML = html;
   });
   $$('[data-status-act]').forEach((b) => {
     b.hidden = !st.act;
@@ -200,7 +207,17 @@ function renderValues() {
   set('[data-garage-act]', HOME.garage === 'Closed' ? 'Open' : 'Close');
   set('[data-lock]', HOME.lock);
   set('[data-lock-act]', HOME.lock === 'Locked' ? 'Unlock' : 'Lock');
-  $$('[data-garage-row]').forEach((n) => n.classList.toggle('alert', HOME.garage === 'Open'));
+  $$('[data-garage-row]').forEach((n) => n.classList.toggle('alert', HOME.garage === 'Open' && !HOME.keepGarage));
+  set('[data-garage]', HOME.garage === 'Open' && HOME.keepGarage ? 'Open · kept open' : HOME.garage);
+  HOME.cars.forEach((c) => c.stats.forEach(([, , v, ctl]) => { if (ctl) set(`[data-ctl="${ctl}"]`, v); }));
+  $$('[data-alarm-btn]').forEach((n) => { const off = HOME.alarm === 'Disarmed'; n.textContent = off ? 'Arm' : 'Disarm'; n.dataset.arg = off ? 'Arm home' : 'Disarm'; });
+  const bins = binsToday();
+  $$('[data-bins]').forEach((n) => {
+    n.hidden = !bins; if (!bins) return;
+    n.dataset.level = bins.level; n.setAttribute("aria-label", `${bins.title}: ${HOME.bins.list.map((b) => b[0]).join(" and ")}. ${bins.sub}`);
+    const html = `<span class="bimgs">${HOME.bins.list.map(([, lid]) => binArt(lid)).join('')}</span><span><b>${bins.title}</b><small>${bins.sub}</small></span>`;
+    if (n.innerHTML !== html) n.innerHTML = html;
+  });
   $$('[data-lock-row]').forEach((n) => n.classList.toggle('alert', HOME.lock === 'Unlocked'));
   set('[data-robbie]', HOME.robbie);
   set('[data-festive]', HOME.festive ? 'On' : 'Off');
@@ -231,10 +248,20 @@ function renderValues() {
 }
 // Alert level and the doors it is about stay in step both ways.
 function fromLevel() {
-  HOME.garage = HOME.level === 'warn' ? 'Open' : 'Closed'; HOME.doors[2].open = HOME.level === 'warn';
+  HOME.keepGarage = false; HOME.garage = HOME.level === 'warn' ? 'Open' : 'Closed'; HOME.doors[2].open = HOME.level === 'warn';
   HOME.lock = HOME.level === 'urgent' ? 'Unlocked' : 'Locked'; HOME.doors[0].open = HOME.level === 'urgent';
 }
-function toLevel() { HOME.level = HOME.lock === 'Unlocked' ? 'urgent' : HOME.garage === 'Open' ? 'warn' : 'calm'; HOME.doors[0].open = HOME.lock === 'Unlocked' && HOME.doors[0].open; }
+function toLevel() { if (HOME.garage === 'Closed') HOME.keepGarage = false; HOME.level = HOME.lock === 'Unlocked' ? 'urgent' : HOME.garage === 'Open' && !HOME.keepGarage ? 'warn' : 'calm'; HOME.doors[0].open = HOME.lock === 'Unlocked' && HOME.doors[0].open; }
+function binsToday() {
+  const wd = HOME.bins.day ?? new Date().toLocaleDateString('en-AU', { timeZone: 'Australia/Brisbane', weekday: 'short' });
+  const d = typeof wd === 'number' ? wd : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(wd);
+
+  if (d === 1) return { level: 'due', title: 'Bins due tomorrow', sub: "Put them out tonight" };
+  if (d === 2) return { level: 'out', title: 'Keep bins out', sub: "Collected today" };
+  return null;
+}
+// A wheelie bin with its lid colour.
+const binArt = (lid) => `<svg class="wbin" viewBox="0 0 32 40" aria-hidden="true"><path d="M5 9h22l-2.2 25.5a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8z" fill="#3f4a44"/><path d="M3 6.5h26a1 1 0 0 1 1 1V10H2V7.5a1 1 0 0 1 1-1z" fill="${lid}"/><rect x="12" y="3.5" width="8" height="3" rx="1.2" fill="${lid}"/><circle cx="10" cy="36.5" r="2.6" fill="#1d1a18"/><circle cx="22" cy="36.5" r="2.6" fill="#1d1a18"/><path d="M11 15v14M16 15v14M21 15v14" stroke="rgba(255,255,255,.14)" stroke-width="1.4"/></svg>`;
 function render() { renderStatus(); renderValues(); }
 
 // ---------------------------------------------------------------- favourites (markup shared, styling per option)
@@ -260,9 +287,9 @@ function toast(msg) {
 function confirmTap(btn, run) {
   if (btn.dataset.armed) {
     clearTimeout(Number(btn.dataset.armed)); delete btn.dataset.armed; btn.classList.remove('armed');
-    const s = $('span', btn) || btn; s.textContent = btn.dataset.label; run(); return;
+    const s = $('.cl', btn) || $('span', btn) || btn; s.textContent = btn.dataset.label; run(); return;
   }
-  const s = $('span', btn) || btn;
+  const s = $('.cl', btn) || $('span', btn) || btn;
   btn.dataset.label = s.textContent; s.textContent = 'Tap again'; btn.classList.add('armed');
   btn.dataset.armed = String(setTimeout(() => { delete btn.dataset.armed; btn.classList.remove('armed'); s.textContent = btn.dataset.label; }, 3000));
 }
@@ -304,8 +331,10 @@ const SHEETS = {
   car: (n) => { const c = HOME.cars.find((x) => x.name === n) || HOME.cars[0]; return { title: c.name, sub: `${c.where} · ${c.moving} · ${c.state}`, body:
     `<div class="car-hero">${carArt(c)}<span class="cam-tag">Illustration</span></div>
      <div class="batt"><span>Battery</span><b>${c.charge}%</b><i style="--v:${c.charge}%"></i></div>
-     <div class="stats">${c.stats.map(([ic, k, v]) => `<div class="stat">${icon(ic)}<span><b>${k}</b><small>${v}</small></span></div>`).join('')}</div>
-     <p class="note">${icon('car')} ${c.make}. Read-only here; unlocking stays in the car's own app.</p>` }; },
+     <div class="stats">${c.stats.map(([ic, k, v, ctl]) => ctl
+       ? `<button class="stat tap" type="button" ${ctl === 'bluey-lock' ? 'data-confirm="bluey-lock"' : 'data-act="kia-charger"'}>${icon(ic)}<span><b class="cl">${k}</b><small data-ctl="${ctl}">${v}</small></span></button>`
+       : `<div class="stat">${icon(ic)}<span><b>${k}</b><small>${v}</small></span></div>`).join('')}</div>
+     <p class="note">${icon('car')} ${c.make}. The live page shows the car's photo from Home Assistant.</p>` }; },
   garageclose: () => { const c = HOME.cameras.find((x) => x.n === 'Garage'); return { title: 'Close the garage door?', sub: 'Check the doorway is clear first', body:
     `<div class="cam-big" style="filter:${c.f}">${camArt()}<span class="cam-tag live">Live · Garage</span></div>
      <div class="sheet-foot"><button class="btn" data-close type="button"><span>Cancel</span></button><button class="btn primary" data-garage-close type="button">${icon('garage')}<span>Close garage door</span></button></div>` }; },
@@ -314,8 +343,8 @@ const SHEETS = {
      <div class="sheet-foot"><button class="btn" data-all-off type="button">${icon('moon')}<span>Turn everything off</span></button></div>` }),
   rooms: () => ({ title: 'Rooms', sub: 'Six rooms', body: `<div class="rows two">${HOME.rooms.map((r) => row(r.icon, r.name, r.sub, icon('chevron', 'ic chev'))).join('')}</div>` }),
   camera: (n = 'Front door') => { const c = HOME.cameras.find((x) => x.n === n) || HOME.cameras[1]; return { title: c.n, sub: `Camera · updated ${c.at}`, body:
-    `<div class="cam-big" style="filter:${c.f}">${camArt()}<span class="cam-tag">Sample image</span></div>
-     <div class="sheet-foot"><button class="btn" type="button" data-toast-msg="Snapshot refreshed">${icon('camera')}<span>Refresh</span></button><button class="btn primary" data-confirm="unlock" type="button">${icon('lock')}<span>Unlock front door</span></button></div>` }; },
+    `<div class="cam-big" style="filter:${c.f}">${camArt()}<span class="cam-tag live">Live · sample image</span></div>
+     ${c.n === 'Front door' ? `<div class="sheet-foot"><button class="btn primary" type="button" data-open="security">${icon('shield')}<span>Open Security</span></button></div>` : ''}` }; },
   energy: () => { const e = HOME.energy; return { title: 'Energy', sub: `Day rate · $${e.rate.toFixed(2)}/kWh`, body:
     `<div class="flow"><div>${icon('sun')}<b>${e.solar.toFixed(1)} kW</b><small>Solar</small></div><i></i><div>${icon('home')}<b>${Math.round(e.home * 1000)} W</b><small>Home</small></div><i></i><div>${icon('tower')}<b>${e.export.toFixed(1)} kW</b><small>Exporting</small></div></div>
      <div class="rows two">${row('bolt', `$${e.today.toFixed(2)} today`, `$${e.sold.toFixed(2)} sold back`)}${row('calendar', `$${e.bill.toFixed(2)} bill to date`, `About $${e.estimate.toFixed(2)} by the end of the bill`)}
@@ -329,12 +358,14 @@ const SHEETS = {
     `<div class="rows">${row('home', 'Brisbane', 'Home', '<b class="tv" data-clock></b>')}${row('sun', 'India', 'Kolkata', '<b class="tv" data-india></b>')}${row('moon', 'Austin', 'Texas', '<b class="tv" data-austin></b>')}</div>` }),
   calendar: () => ({ title: 'Family calendar', sub: 'Next three', body:
     `<div class="rows">${HOME.calendar.map((c) => `<div class="row cal"><span class="day"><small>${c.day}</small>${c.date}</span><div class="rt"><b>${c.title}</b><small>${c.when}</small></div></div>`).join('')}
-     ${row('bin', 'Bins go out Tuesday', 'Red and yellow lids')}</div>` }),
+     ${row('bin', 'Bins collected Tuesday', 'General (red lid) and recycling (yellow lid)')}</div>` }),
   security: () => { const open = HOME.doors.filter((d) => d.open).length; return { title: 'Security and access', sub: `Alarm <span data-alarm></span> · ${open ? `${open} door${open > 1 ? 's' : ''} open` : 'all doors closed'}`, wide: true, body:
     `<div class="sec">
       <div class="sec-left">
         <div class="row">${icon('shield')}<div class="rt"><b>Home alarm</b><small data-alarm></small></div></div>
-        <div class="sheet-foot tight"><button class="btn" data-confirm="arm:Armed home" type="button">${icon('home')}<span>Arm home</span></button><button class="btn" data-confirm="arm:Armed away" type="button">${icon('lock')}<span>Arm away</span></button></div>
+        <div class="sheet-foot tight">${HOME.alarm === 'Disarmed'
+          ? `<button class="btn" data-open="alarmcode" data-arg="Arm home" type="button">${icon('home')}<span>Arm home</span></button><button class="btn" data-open="alarmcode" data-arg="Arm away" type="button">${icon('lock')}<span>Arm away</span></button>`
+          : `<button class="btn" data-open="alarmcode" data-arg="Disarm" type="button">${icon('shield')}<span>Disarm</span></button>`}</div>
         <div class="row" data-garage-row>${icon('garage')}<div class="rt"><b>Garage door</b><small data-garage></small></div><button class="btn sm" data-confirm="garage" type="button"><span data-garage-act></span></button></div>
         <div class="row" data-lock-row>${icon('lock')}<div class="rt"><b>Front door lock</b><small data-lock></small></div><button class="btn sm" data-confirm="lock" type="button"><span data-lock-act></span></button></div>
         <h3>Doors</h3>
@@ -344,7 +375,7 @@ const SHEETS = {
       </div>
       <div class="cams">${HOME.cameras.map((c) => `<button class="camtile" type="button" data-open="camera" data-arg="${c.n}"><span class="ca" style="filter:${c.f}">${camArt()}</span><span class="cc"><b>${c.n}</b><small>Updated ${c.at}</small></span></button>`).join('')}</div>
     </div>
-    <p class="note">${icon('shield')} Disarming asks for the code on the alarm keypad, never here. Camera images are samples.</p>` }; },
+    <p class="note">${icon('shield')} Arming and disarming ask for the alarm code. Tap a camera for its live view. Camera images are samples.</p>` }; },
   alarm: () => ({ title: 'Home alarm', sub: `<span data-alarm></span>`, body:
     `<div class="rows">${row('garage', 'Garage door', 'Closed')}${row('door', 'Front door', HOME.level === 'urgent' ? 'Unlocked · open' : 'Locked · closed')}${row('shield', 'Patio and laundry', 'Closed')}</div>
      <div class="sheet-foot"><button class="btn" data-confirm="arm:Armed home" type="button">${icon('home')}<span>Arm home</span></button><button class="btn" data-confirm="arm:Armed away" type="button">${icon('lock')}<span>Arm away</span></button><button class="btn" data-confirm="arm:Disarmed" type="button">${icon('shield')}<span>Disarm</span></button></div>
@@ -365,16 +396,12 @@ const SHEETS = {
       <button class="row tap" data-toggle-festive data-act="festive" type="button">${icon('sparkle')}<div class="rt"><b>Festive lights</b><small data-festive></small></div></button>
       <button class="row tap" data-open="rooms" type="button">${icon('rooms')}<div class="rt"><b>Rooms</b><small>Living, Kids, Garage and more</small></div></button>
     </div>` }),
-  lostphone: () => { pin = ''; whoRing = HOME.people[0].name; return { title: 'Lost phone', sub: 'Rings even on silent. Enter the family passcode first.', body:
-    `<div class="pinwrap">
-      <div class="pinside">
-        <div class="seg two" role="radiogroup" aria-label="Whose phone">${HOME.people.map((p, i) => `<button type="button" role="radio" data-ring-who="${p.name}" aria-checked="${i === 0}">${p.name}</button>`).join('')}</div>
-        <div class="pindots" aria-label="Passcode entered" data-pindots>${'<i></i>'.repeat(4)}</div>
-        <button class="btn primary wide" data-ring disabled type="button">${icon('phone')}<span>Ring phone</span></button>
-        <p class="note">${icon('lock')} Home Assistant checks the code. It is never stored in this page.</p>
-      </div>
-      <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button type="button" data-key="${n}">${n}</button>`).join('')}<button type="button" data-key="clear">Clear</button><button type="button" data-key="0">0</button><button type="button" data-key="back" aria-label="Delete">${icon('back')}</button></div>
-    </div>` }; },
+  lostphone: () => codeSheet({ title: 'Lost phone', sub: 'Rings even on silent. Enter the family passcode.', chips: HOME.people.map((p) => p.name), okLabel: 'Send alert', okIcon: 'phone', min: 4, max: 4,
+    note: 'Home Assistant checks the passcode (script.lost_phone). It is never stored in this page.',
+    submit: (code, who) => code === '0000' ? [false, 'Access denied: wrong passcode'] : [true, `Alert sent to ${who}`] }),
+  alarmcode: (mode = 'Arm home') => codeSheet({ title: 'Home alarm', sub: 'Enter the alarm code', chips: mode === 'Disarm' ? ['Disarm'] : ['Arm home', 'Arm away'], chip: mode, okLabel: mode === 'Disarm' ? 'Disarm' : 'Arm', okIcon: 'shield', min: 4, max: 8,
+    note: 'Home Assistant checks the code (script.alarm_keypad), then arms or disarms. It is never stored in this page.',
+    submit: (code, how) => { if (code === '0000') return [false, 'Wrong code']; HOME.alarm = how === 'Disarm' ? 'Disarmed' : how === 'Arm away' ? 'Armed away' : 'Armed home'; return [true, how === 'Disarm' ? 'Alarm disarmed' : `Alarm ${HOME.alarm.toLowerCase()}`]; } }),
   wifi: () => ({ title: 'Guest WiFi', sub: 'Point a phone camera here', body:
     `<div class="qr"><svg viewBox="0 0 29 29" aria-label="Sample QR code">${qrish()}</svg><span class="cam-tag">Sample code</span></div>` }),
   announce: () => ({ title: 'Announce', sub: 'Kitchen and living speakers', body:
@@ -396,11 +423,28 @@ function qrish() {
 
 let lastFocus = null;
 let pin = '';
-let whoRing = '';
+let code = null; // the open keypad: { chip, min, max, submit }
+function codeSheet(o) {
+  pin = ''; code = { ...o, chip: o.chip || o.chips[0] };
+  return { title: o.title, sub: o.sub, body:
+    `<div class="pinwrap">
+      <div class="pinside">
+        ${o.chips.length > 1 ? `<div class="seg two" role="radiogroup" aria-label="Choose">${o.chips.map((c) => `<button type="button" role="radio" data-code-chip="${c}" aria-checked="${c === code.chip}">${c}</button>`).join('')}</div>` : ''}
+        <div class="pindots" aria-label="Code entered" data-pindots></div>
+        <p class="pinmsg" data-pinmsg role="status"></p>
+        <button class="btn primary wide" data-code-ok disabled type="button">${icon(o.okIcon)}<span>${o.okLabel}</span></button>
+        <p class="note">${icon('lock')} ${o.note}</p>
+      </div>
+      <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button type="button" data-key="${n}">${n}</button>`).join('')}<button type="button" data-key="clear">Clear</button><button type="button" data-key="0">0</button><button type="button" data-key="back" aria-label="Delete">${icon('back')}</button></div>
+    </div>` };
+}
 function renderPin() {
-  $$('[data-pindots] i').forEach((d, i) => d.classList.toggle('on', i < pin.length));
-  const r = $('[data-ring]'); if (r) r.disabled = pin.length < 4;
-  $$('[data-ring-who]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.ringWho === whoRing)));
+  if (!code) return;
+  const box = $('[data-pindots]'); if (!box) return;
+  box.innerHTML = '<i></i>'.repeat(Math.max(code.min, pin.length));
+  $$('i', box).forEach((d, i) => d.classList.toggle('on', i < pin.length));
+  const ok = $('[data-code-ok]'); if (ok) ok.disabled = pin.length < code.min;
+  $$('[data-code-chip]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.codeChip === code.chip)));
 }
 function openSheet(name, arg) {
   const def = SHEETS[name]?.(arg); if (!def) return;
@@ -412,7 +456,7 @@ function openSheet(name, arg) {
   lastFocus = document.activeElement;
   scrim.hidden = false; sh.hidden = false;
   requestAnimationFrame(() => { scrim.classList.add('open'); sh.classList.add('open'); });
-  clocks(); render(); setClimate();
+  clocks(); render(); setClimate(); renderPin();
   if (name === 'search') { findInto(''); $('[data-find]').focus(); } else $('[data-close]').focus({ focusVisible: false });
 }
 function closeSheet() {
@@ -453,6 +497,7 @@ function wire() {
       if (k === 'unlock') toast('Front door unlocked for 30 seconds');
       if (k === 'garage') { HOME.garage = HOME.garage === 'Closed' ? 'Open' : 'Closed'; HOME.doors[2].open = HOME.garage === 'Open'; toast(HOME.garage === 'Open' ? 'Garage opening' : 'Garage closing'); toLevel(); }
       if (k === 'lock') { HOME.lock = HOME.lock === 'Locked' ? 'Unlocked' : 'Locked'; toast(`Front door ${HOME.lock.toLowerCase()}`); toLevel(); }
+      if (k === 'bluey-lock') { const st = HOME.cars[1].stats.find((x) => x[3] === 'bluey-lock'); st[2] = st[2] === 'Locked' ? 'Unlocked' : 'Locked'; toast(`Bluey ${st[2].toLowerCase()}`); }
       if (k === 'goodnight') { HOME.lights.forEach((l) => { l.on = false; }); toast('Good night. Lights off, doors checked.'); }
       if (k === 'status') { toast(ALERTS[HOME.level].done); HOME.level = 'calm'; fromLevel(); }
       render();
@@ -466,6 +511,7 @@ function wire() {
     const act = t.closest('[data-act]');
     if (act) {
       const a = act.dataset.act;
+      if (a === 'kia-charger') { const st = HOME.cars[0].stats.find((x) => x[3] === 'kia-charger'); st[2] = st[2] === 'Off' ? 'On' : 'Off'; toast(`Sorento charger ${st[2].toLowerCase()}`); }
       if (a === 'evening') { ['kitchen', 'dining', 'lamp'].forEach((id) => { const l = light(id); l.on = true; l.b = 60; }); toast('Good evening. Kitchen, dining and lamp at 60%.'); }
       if (a === 'festive') { HOME.festive = !HOME.festive; toast(HOME.festive ? 'Festive lights on' : 'Festive lights off'); }
       if (a === 'robbie') { HOME.robbie = HOME.robbie === 'Docked' ? 'Cleaning' : 'Docked'; toast(HOME.robbie === 'Cleaning' ? 'Robbie is off to clean' : 'Robbie is heading home'); }
@@ -478,10 +524,22 @@ function wire() {
     const md = t.closest('[data-mode]');
     if (md) { HOME.climate.mode = md.dataset.mode; return setClimate(); }
     const key = t.closest('[data-key]');
-    if (key) { const k = key.dataset.key; pin = k === 'clear' ? '' : k === 'back' ? pin.slice(0, -1) : (pin + k).slice(0, 8); return renderPin(); }
-    const rw = t.closest('[data-ring-who]');
-    if (rw) { whoRing = rw.dataset.ringWho; return renderPin(); }
-    if (t.closest('[data-ring]')) { pin = ''; toast(`Code accepted. Ringing ${whoRing}'s phone.`); return closeSheet(); }
+    if (key) { const k = key.dataset.key; pin = k === 'clear' ? '' : k === 'back' ? pin.slice(0, -1) : (pin + k).slice(0, code?.max || 8); $('[data-pinmsg]').textContent = ''; return renderPin(); }
+    const cc = t.closest('[data-code-chip]');
+    if (cc) { code.chip = cc.dataset.codeChip; return renderPin(); }
+    if (t.closest('[data-code-ok]')) {
+      const [ok, msg] = code.submit(pin, code.chip); pin = '';
+      if (ok) { closeSheet(); toast(msg); return render(); }
+      const m = $('[data-pinmsg]'); m.textContent = msg; const d = $('[data-pindots]'); d.classList.remove('bad'); void d.offsetWidth; d.classList.add('bad'); return renderPin();
+    }
+    const aa = t.closest('[data-alert-act]');
+    if (aa) {
+      if (aa.dataset.alertAct === 'keep-garage') { HOME.keepGarage = true; HOME.level = 'calm'; toast('Garage will stay open. No more reminders.'); }
+      if (aa.dataset.alertAct === 'snooze') { HOME.level = 'calm'; toast('Alerts snoozed for 30 minutes'); }
+      return render();
+    }
+    if (t.closest('[data-bins]')) return openSheet('calendar');
+    if (t.closest('[data-bin-demo]')) { const order = [1, 2, 4]; HOME.bins.day = order[(order.indexOf(HOME.bins.day) + 1) % 3]; return render(); }
     const nv = t.closest('[data-nav]');
     if (nv) { e.preventDefault(); closeSheet(); return toast(`Would open the #${nv.dataset.nav} page`); }
     const tm = t.closest('[data-toast-msg]');
@@ -502,6 +560,7 @@ function wire() {
     if (e.target.matches('input')) return;
     if (e.key === 't' || e.key === 'T') cycleTheme();
     if (e.key === 'a' || e.key === 'A') $('[data-demo]')?.click();
+    if (e.key === 'b' || e.key === 'B') $('[data-bin-demo]')?.click();
   });
 }
 function closeNow() { const sh = $('[data-sheet]'); if (!sh.hidden) { sh.hidden = true; $('[data-scrim]').hidden = true; sh.classList.remove('open'); $('[data-scrim]').classList.remove('open'); } }
@@ -521,6 +580,7 @@ function injectChrome() {
   document.body.insertAdjacentHTML('beforeend', `
     <div class="demo-bar" aria-label="Mock-up controls">
       <button type="button" data-demo>Try an alert <kbd>A</kbd></button>
+      <button type="button" data-bin-demo>Bin day <kbd>B</kbd></button>
       <button type="button" data-theme-btn>Theme: <span data-theme-label>Auto</span> <kbd>T</kbd></button>
       <a href="index.html">All options</a>
     </div>`);

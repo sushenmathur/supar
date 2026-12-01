@@ -60,10 +60,12 @@ h2 button:active { box-shadow: var(--pressed-sm); }
 @keyframes pulse { 50% { box-shadow: 0 0 10px 2px rgba(216, 57, 43, .35); } }
 .lvl { grid-column: 1; text-align: center; margin-top: 12px; font-size: 13px; font-weight: 800; color: var(--ink-2); }
 .say { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.status { margin: 0; font-size: 31px; line-height: 1.16; font-weight: 800; letter-spacing: -.02em; text-wrap: balance; align-self: start; }
+.status { margin: 0; font-size: 30px; line-height: 1.16; font-weight: 800; letter-spacing: -.02em; text-wrap: balance; align-self: start; }
 .status .lead { font-weight: 900; }
 .hero-act { align-self: flex-start; min-height: 54px; padding: 0 22px; border-radius: 28px; background: var(--lead-ink); color: var(--on-lead); font-weight: 900; font-size: 16px; display: inline-flex; align-items: center; gap: 10px; box-shadow: var(--raised-sm); }
 .hero-act[hidden] { display: none; }
+.acts { display: flex; gap: 10px; align-items: center; } .acts:has(.hero-act[hidden]) { display: none; }
+.more-acts { display: flex; gap: 10px; } .more-acts .btn { min-height: 48px; border-radius: 26px; border: 0; box-shadow: var(--raised-sm); font-weight: 800; }
 .hero-act.armed { box-shadow: var(--pressed-sm); background: var(--ink); color: var(--bg); }
 
 .clockplate { left: 936px; top: 32px; width: 320px; height: 260px; padding: 24px 28px 20px; display: flex; flex-direction: column; text-align: left; }
@@ -129,13 +131,22 @@ h2 button:active { box-shadow: var(--pressed-sm); }
 .irow .btn { min-height: 48px; padding: 0 16px; font-size: 15px; border-radius: 24px; }
 .irow.alert { background: var(--alert-bg, #c2382b); color: #fff; } .irow.alert .ic, .irow.alert small { color: #fff; }
 .irow.alert .btn { background: rgba(255, 255, 255, .2); color: #fff; box-shadow: none; }
-.cal { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
-.calitem { display: flex; align-items: center; gap: 12px; text-align: left; min-height: 52px; border-radius: 18px; }
+.cal { margin-top: auto; display: grid; grid-template-columns: auto 1fr 1fr; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.cal > * { min-width: 0; }
+.calitem { overflow: hidden; display: flex; align-items: center; gap: 12px; text-align: left; min-height: 52px; border-radius: 18px; }
 .calitem .dd { width: 48px; height: 48px; border-radius: 14px; box-shadow: var(--pressed-sm); display: grid; place-items: center; align-content: center; font-weight: 900; font-size: 18px; line-height: 1; flex: none; }
 .calitem .dd small { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-bottom: 3px; }
-.calitem b { display: block; font-size: 15px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 230px; }
+.calitem b { display: block; font-size: 15px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.calitem > span:last-child { min-width: 0; }
 .calitem .w { color: var(--ink-2); font-size: 13px; font-weight: 700; }
 .calitem:active { box-shadow: var(--pressed-sm); }
+.binbar { width: 236px; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 8px 16px 8px 10px; border-radius: 22px; box-shadow: var(--pressed-sm); text-align: left; }
+.binbar[hidden] { display: none; }
+.binbar .bimgs { display: flex; gap: 2px; } .binbar .wbin { width: 26px; height: 32px; }
+.binbar > span:last-child { min-width: 0; } .binbar b, .binbar small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.binbar b { font-size: 15px; font-weight: 900; } .binbar small { color: var(--ink-2); font-size: 12.5px; font-weight: 700; }
+.binbar[data-level="due"] b { color: var(--warn); } .binbar[data-level="out"] b { color: var(--ok); }
+.cal:has(.binbar[hidden]) { grid-template-columns: 1fr 1fr; } .cal:has(.binbar[hidden]) .calitem b { max-width: 230px; }
 .info { display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 20px; text-align: left; font-weight: 900; font-size: 15.5px; }
 .info:active { box-shadow: var(--pressed-sm); }
 .info .ic { color: var(--ink-2); }
@@ -180,7 +191,7 @@ input[type=range] { box-shadow: var(--pressed-sm); }
   <section class="plate statusplate" aria-live="polite">
     <div><div class="lampwell"><span class="jewel"></span></div><div class="lvl" data-level-word></div></div>
     <div class="say"><p class="status" data-status></p>
-    <button class="hero-act" type="button" data-status-act data-confirm="status" hidden><svg class="ic"><use href="#i-check"/></svg><span></span></button>
+    <div class="acts"><button class="hero-act" type="button" data-status-act data-confirm="status" hidden><svg class="ic"><use href="#i-check"/></svg><span></span></button><span class="more-acts" data-status-more></span></div>
     <div class="cal" data-cal></div></div>
   </section>
 
@@ -220,7 +231,7 @@ input[type=range] { box-shadow: var(--pressed-sm); }
   </section>
 
   <section class="plate infoplate" aria-label="Alarm, garage and solar">
-    <div class="irow"><button class="info" type="button" data-open="security"><svg class="ic"><use href="#i-shield"/></svg><span>Alarm<small data-alarm></small></span></button><button class="btn" type="button" data-open="security">Arm</button></div>
+    <div class="irow"><button class="info" type="button" data-open="security"><svg class="ic"><use href="#i-shield"/></svg><span>Alarm<small data-alarm></small></span></button><button class="btn" type="button" data-open="alarmcode" data-alarm-btn>Arm</button></div>
     <div class="irow" data-garage-row><button class="info" type="button" data-open="security"><svg class="ic"><use href="#i-garage"/></svg><span>Garage door<small data-garage></small></span></button><button class="btn" type="button" data-confirm="garage"><span data-garage-act></span></button></div>
     <div class="irow"><button class="info" type="button" data-open="energy"><svg class="ic"><use href="#i-sun"/></svg><span><span data-solar></span><small>Solar, exporting</small></span></button></div>
   </section>
@@ -230,7 +241,8 @@ input[type=range] { box-shadow: var(--pressed-sm); }
 <script>
 document.getElementById('cam').innerHTML = camArt().replace(/^<svg[^>]*>|<\/svg>$/g, '');
 document.querySelector('[data-carplate]').innerHTML = HOME.cars.map((c) => `<button class="carbtn" type="button" data-open="car" data-arg="${c.name}">${carArt(c)}<b>${c.name}</b><span class="pc">${c.charge}%</span><small>${c.where} · ${c.state}</small><i class="bar" style="--v:${c.charge}%"></i></button>`).join('');
-document.querySelector('[data-cal]').innerHTML = HOME.calendar.slice(0, 2).map((c) => `<button class="calitem" type="button" data-open="calendar"><span class="dd"><small>${c.day}</small>${c.date}</span><span><b>${c.title}</b><span class="w">${c.when.split(' · ')[0]}</span></span></button>`).join('');
+document.querySelector('[data-cal]').innerHTML = `<button class="binbar" type="button" data-bins hidden></button>` + HOME.calendar.slice(0, 2).map((c) => `<button class="calitem" type="button" data-open="calendar"><span class="dd"><small>${c.day}</small>${c.date}</span><span><b>${c.title}</b><span class="w">${c.when.split(' · ')[0]}</span></span></button>`).join('');
+render();
 </script>
 </body>
 </html>
