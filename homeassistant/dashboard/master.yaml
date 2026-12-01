@@ -582,6 +582,64 @@ button_card_templates:
         - border-color: transparent
       name:
         - color: '#2a1700'
+  gc_head:
+    show_icon: false
+    show_name: false
+    show_state: false
+    tap_action:
+      action: none
+    custom_fields:
+      body: |
+        [[[
+          return `<div style="text-align:left;white-space:normal"><div style="font-size:21px;font-weight:700">${variables.title}</div>${variables.text ? `<div style="font-size:15px;margin-top:6px;color:var(--secondary-text-color)">${variables.text}</div>` : ''}</div>`;
+        ]]]
+    variables:
+      title: ''
+      text: ''
+    styles:
+      card:
+        - background: none
+        - border: none
+        - box-shadow: none
+        - backdrop-filter: none
+        - padding: 0
+      grid:
+        - grid-template-areas: '"body"'
+      custom_fields:
+        body:
+          - width: 100%
+  gc_warn:
+    show_icon: false
+    show_name: false
+    show_state: false
+    tap_action:
+      action: none
+    custom_fields:
+      body: |
+        [[[
+          return `<div style="display:flex;gap:10px;align-items:flex-start;text-align:left;white-space:normal;font-weight:600;font-size:14px;line-height:1.35"><ha-icon icon="mdi:alert" style="--mdc-icon-size:22px;color:#c97a00;flex:none"></ha-icon><span>Check the camera: make sure nothing and no one is in the way of the door before closing it.</span></div>`;
+        ]]]
+    styles:
+      card:
+        - background: rgba(233, 184, 36, 0.22)
+        - border: none
+        - border-radius: 14px
+        - box-shadow: none
+        - backdrop-filter: none
+        - padding: 10px 14px
+      grid:
+        - grid-template-areas: '"body"'
+      custom_fields:
+        body:
+          - width: 100%
+  gc_btn_close:
+    template: qh_btn
+    styles:
+      card:
+        - background: 'linear-gradient(135deg, #ef4444, #be123c)'
+        - border-color: transparent
+      name:
+        - color: '#ffffff'
   ticker:
     extra_styles: >
       .mq {
@@ -1686,16 +1744,51 @@ views:
                         data:
                           style: >
                             --ha-dialog-surface-background: oklch(from var(--primary-text-color) calc(1.1 - 0.85 * l) 0.045 265 / 0.62); --ha-dialog-surface-backdrop-filter: blur(30px) saturate(190%); --mdc-dialog-scrim-color: rgba(10, 15, 40, 0.5);
-                          title: Close the garage door?
-                          content: >-
-                            The door will start closing straight away. Make sure
-                            nothing is in the way.
-                          left_button: Cancel
-                          right_button: Close door
-                          right_button_action:
-                            service: cover.close_cover
-                            target:
-                              entity_id: cover.garage_door_v2
+                          title: Garage door
+                          icon: mdi:garage-variant
+                          dismissable: true
+                          size: normal
+                          content:
+                            type: vertical-stack
+                            cards:
+                              - type: custom:button-card
+                                template: gc_head
+                                variables:
+                                  title: Close the garage door?
+                              - type: custom:button-card
+                                template: gc_warn
+                              - type: picture-entity
+                                entity: camera.garage_live_view
+                                camera_view: live
+                                fit_mode: cover
+                                show_name: false
+                                show_state: false
+                                tap_action:
+                                  action: none
+                                card_mod:
+                                  style: 'ha-card { border-radius: 20px; overflow: hidden; }'
+                              - type: horizontal-stack
+                                cards:
+                                  - type: custom:button-card
+                                    template: qh_btn
+                                    name: Cancel
+                                    tap_action:
+                                      action: fire-dom-event
+                                      browser_mod:
+                                        service: browser_mod.close_popup
+                                  - type: custom:button-card
+                                    template: gc_btn_close
+                                    name: Close garage door
+                                    tap_action:
+                                      action: fire-dom-event
+                                      browser_mod:
+                                        service: browser_mod.sequence
+                                        data:
+                                          sequence:
+                                            - service: cover.close_cover
+                                              data:
+                                                entity_id: cover.garage_door_v2
+                                            - service: browser_mod.close_popup
                 keepgarage:
                   card:
                     type: custom:button-card
@@ -3951,7 +4044,100 @@ views:
               {{ 'red' if is_state('binary_sensor.garage_door_sensor_contact',
               'on') else 'grey' }}
             tap_action:
-              action: toggle
+              action: fire-dom-event
+              browser_mod:
+                service: browser_mod.popup
+                data:
+                  style: >
+                    --ha-dialog-surface-background: oklch(from var(--primary-text-color) calc(1.1 - 0.85 * l) 0.045 265 / 0.62); --ha-dialog-surface-backdrop-filter: blur(30px) saturate(190%); --mdc-dialog-scrim-color: rgba(10, 15, 40, 0.5);
+                  title: Garage door
+                  icon: mdi:garage-variant
+                  dismissable: true
+                  size: normal
+                  content:
+                    type: vertical-stack
+                    cards:
+                      - type: conditional
+                        conditions:
+                          - condition: state
+                            entity: cover.garage_door_v2
+                            state_not: closed
+                        card:
+                          type: vertical-stack
+                          cards:
+                            - type: custom:button-card
+                              template: gc_head
+                              variables:
+                                title: Close the garage door?
+                            - type: custom:button-card
+                              template: gc_warn
+                            - type: picture-entity
+                              entity: camera.garage_live_view
+                              camera_view: live
+                              fit_mode: cover
+                              show_name: false
+                              show_state: false
+                              tap_action:
+                                action: none
+                              card_mod:
+                                style: 'ha-card { border-radius: 20px; overflow: hidden; }'
+                            - type: horizontal-stack
+                              cards:
+                                - type: custom:button-card
+                                  template: qh_btn
+                                  name: Cancel
+                                  tap_action:
+                                    action: fire-dom-event
+                                    browser_mod:
+                                      service: browser_mod.close_popup
+                                - type: custom:button-card
+                                  template: gc_btn_close
+                                  name: Close garage door
+                                  tap_action:
+                                    action: fire-dom-event
+                                    browser_mod:
+                                      service: browser_mod.sequence
+                                      data:
+                                        sequence:
+                                          - service: cover.close_cover
+                                            data:
+                                              entity_id: cover.garage_door_v2
+                                          - service: browser_mod.close_popup
+                      - type: conditional
+                        conditions:
+                          - condition: state
+                            entity: cover.garage_door_v2
+                            state: closed
+                        card:
+                          type: vertical-stack
+                          cards:
+                            - type: custom:button-card
+                              template: gc_head
+                              variables:
+                                title: Open the garage door?
+                                text: The door will start opening straight away.
+                            - type: horizontal-stack
+                              cards:
+                                - type: custom:button-card
+                                  template: qh_btn
+                                  name: Cancel
+                                  tap_action:
+                                    action: fire-dom-event
+                                    browser_mod:
+                                      service: browser_mod.close_popup
+                                - type: custom:button-card
+                                  template: qh_btn_ok
+                                  name: Open garage door
+                                  tap_action:
+                                    action: fire-dom-event
+                                    browser_mod:
+                                      service: browser_mod.sequence
+                                      data:
+                                        sequence:
+                                          - service: cover.open_cover
+                                            data:
+                                              entity_id: cover.garage_door_v2
+                                          - service: browser_mod.close_popup
             vertical: false
             grid_options:
               columns: 6
@@ -4203,13 +4389,202 @@ views:
               - armed_away
             type: custom:mushroom-alarm-control-panel-card
           - entity: cover.garage_door_v2
-            features:
-              - type: cover-open-close
-            features_position: bottom
             grid_options:
               columns: 6
             name: Garage Door
             type: tile
+            tap_action:
+              action: fire-dom-event
+              browser_mod:
+                service: browser_mod.popup
+                data:
+                  style: >
+                    --ha-dialog-surface-background: oklch(from var(--primary-text-color) calc(1.1 - 0.85 * l) 0.045 265 / 0.62); --ha-dialog-surface-backdrop-filter: blur(30px) saturate(190%); --mdc-dialog-scrim-color: rgba(10, 15, 40, 0.5);
+                  title: Garage door
+                  icon: mdi:garage-variant
+                  dismissable: true
+                  size: normal
+                  content:
+                    type: vertical-stack
+                    cards:
+                      - type: conditional
+                        conditions:
+                          - condition: state
+                            entity: cover.garage_door_v2
+                            state_not: closed
+                        card:
+                          type: vertical-stack
+                          cards:
+                            - type: custom:button-card
+                              template: gc_head
+                              variables:
+                                title: Close the garage door?
+                            - type: custom:button-card
+                              template: gc_warn
+                            - type: picture-entity
+                              entity: camera.garage_live_view
+                              camera_view: live
+                              fit_mode: cover
+                              show_name: false
+                              show_state: false
+                              tap_action:
+                                action: none
+                              card_mod:
+                                style: 'ha-card { border-radius: 20px; overflow: hidden; }'
+                            - type: horizontal-stack
+                              cards:
+                                - type: custom:button-card
+                                  template: qh_btn
+                                  name: Cancel
+                                  tap_action:
+                                    action: fire-dom-event
+                                    browser_mod:
+                                      service: browser_mod.close_popup
+                                - type: custom:button-card
+                                  template: gc_btn_close
+                                  name: Close garage door
+                                  tap_action:
+                                    action: fire-dom-event
+                                    browser_mod:
+                                      service: browser_mod.sequence
+                                      data:
+                                        sequence:
+                                          - service: cover.close_cover
+                                            data:
+                                              entity_id: cover.garage_door_v2
+                                          - service: browser_mod.close_popup
+                      - type: conditional
+                        conditions:
+                          - condition: state
+                            entity: cover.garage_door_v2
+                            state: closed
+                        card:
+                          type: vertical-stack
+                          cards:
+                            - type: custom:button-card
+                              template: gc_head
+                              variables:
+                                title: Open the garage door?
+                                text: The door will start opening straight away.
+                            - type: horizontal-stack
+                              cards:
+                                - type: custom:button-card
+                                  template: qh_btn
+                                  name: Cancel
+                                  tap_action:
+                                    action: fire-dom-event
+                                    browser_mod:
+                                      service: browser_mod.close_popup
+                                - type: custom:button-card
+                                  template: qh_btn_ok
+                                  name: Open garage door
+                                  tap_action:
+                                    action: fire-dom-event
+                                    browser_mod:
+                                      service: browser_mod.sequence
+                                      data:
+                                        sequence:
+                                          - service: cover.open_cover
+                                            data:
+                                              entity_id: cover.garage_door_v2
+                                          - service: browser_mod.close_popup
+            icon_tap_action:
+              action: fire-dom-event
+              browser_mod:
+                service: browser_mod.popup
+                data:
+                  style: >
+                    --ha-dialog-surface-background: oklch(from var(--primary-text-color) calc(1.1 - 0.85 * l) 0.045 265 / 0.62); --ha-dialog-surface-backdrop-filter: blur(30px) saturate(190%); --mdc-dialog-scrim-color: rgba(10, 15, 40, 0.5);
+                  title: Garage door
+                  icon: mdi:garage-variant
+                  dismissable: true
+                  size: normal
+                  content:
+                    type: vertical-stack
+                    cards:
+                      - type: conditional
+                        conditions:
+                          - condition: state
+                            entity: cover.garage_door_v2
+                            state_not: closed
+                        card:
+                          type: vertical-stack
+                          cards:
+                            - type: custom:button-card
+                              template: gc_head
+                              variables:
+                                title: Close the garage door?
+                            - type: custom:button-card
+                              template: gc_warn
+                            - type: picture-entity
+                              entity: camera.garage_live_view
+                              camera_view: live
+                              fit_mode: cover
+                              show_name: false
+                              show_state: false
+                              tap_action:
+                                action: none
+                              card_mod:
+                                style: 'ha-card { border-radius: 20px; overflow: hidden; }'
+                            - type: horizontal-stack
+                              cards:
+                                - type: custom:button-card
+                                  template: qh_btn
+                                  name: Cancel
+                                  tap_action:
+                                    action: fire-dom-event
+                                    browser_mod:
+                                      service: browser_mod.close_popup
+                                - type: custom:button-card
+                                  template: gc_btn_close
+                                  name: Close garage door
+                                  tap_action:
+                                    action: fire-dom-event
+                                    browser_mod:
+                                      service: browser_mod.sequence
+                                      data:
+                                        sequence:
+                                          - service: cover.close_cover
+                                            data:
+                                              entity_id: cover.garage_door_v2
+                                          - service: browser_mod.close_popup
+                      - type: conditional
+                        conditions:
+                          - condition: state
+                            entity: cover.garage_door_v2
+                            state: closed
+                        card:
+                          type: vertical-stack
+                          cards:
+                            - type: custom:button-card
+                              template: gc_head
+                              variables:
+                                title: Open the garage door?
+                                text: The door will start opening straight away.
+                            - type: horizontal-stack
+                              cards:
+                                - type: custom:button-card
+                                  template: qh_btn
+                                  name: Cancel
+                                  tap_action:
+                                    action: fire-dom-event
+                                    browser_mod:
+                                      service: browser_mod.close_popup
+                                - type: custom:button-card
+                                  template: qh_btn_ok
+                                  name: Open garage door
+                                  tap_action:
+                                    action: fire-dom-event
+                                    browser_mod:
+                                      service: browser_mod.sequence
+                                      data:
+                                        sequence:
+                                          - service: cover.open_cover
+                                            data:
+                                              entity_id: cover.garage_door_v2
+                                          - service: browser_mod.close_popup
+            hold_action:
+              action: more-info
           - entity: lock.front_door_lock
             features:
               - type: lock-commands
