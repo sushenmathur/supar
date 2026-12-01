@@ -755,15 +755,19 @@ views:
               const h = new Date().getHours();
               const g = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
               const date = new Date().toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
-              const etaFor = (person, sensor) => {
-                if (!states[person] || states[person].state === 'home') return '';
-                const m = Math.round(Math.abs(parseFloat(states[sensor] ? states[sensor].state : 0) || 0));
+              // Work zone -> Google drive time; Away (not_home) -> iCloud3 travel time; anywhere else -> nothing
+              const etaFor = (person, workZone, workSensor, awaySensor) => {
+                if (!states[person]) return '';
+                const z = String(states[person].state).trim().toLowerCase();
+                const sensor = z === workZone.toLowerCase() ? workSensor : z === 'not_home' ? awaySensor : null;
+                if (!sensor || !states[sensor]) return '';
+                const m = Math.round(Math.abs(parseFloat(states[sensor].state) || 0));
                 if (!m) return '';
                 return ' · ' + (m >= 60 ? `${Math.floor(m / 60)}hr ${m % 60}min` : `${m} min`) + ' from home';
               };
               let eta = '';
-              if (user.name === 'Sushen') eta = etaFor('person.sushenmathur', 'sensor.sushen_current_to_home_driving_time');
-              else if (user.name === 'Paro') eta = etaFor('person.paro', 'sensor.paro_current_to_home_driving_time');
+              if (user.name === 'Sushen') eta = etaFor('person.sushenmathur', 'Sushen-Work', 'sensor.garage_sushen_to_home', 'sensor.sushen_phone_travel_time');
+              else if (user.name === 'Paro') eta = etaFor('person.paro', 'Paro - Work', 'sensor.garage_paro_to_home', 'sensor.paro_phone_travel_time');
               return `<div style="font-size:11.5px;font-weight:600;color:var(--secondary-text-color)">${date} · ${g}${eta}</div>
                 <div style="font-size:26px;font-weight:800;letter-spacing:-.5px;line-height:1.1">${user.name}</div>`;
             ]]]
@@ -809,8 +813,10 @@ views:
         triggers_update:
           - person.sushenmathur
           - person.paro
-          - sensor.sushen_current_to_home_driving_time
-          - sensor.paro_current_to_home_driving_time
+          - sensor.garage_sushen_to_home
+          - sensor.garage_paro_to_home
+          - sensor.sushen_phone_travel_time
+          - sensor.paro_phone_travel_time
         type: custom:button-card
     icon: cil:iphone-modern
     max_columns: 1
