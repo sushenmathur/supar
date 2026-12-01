@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Laundry Animations</title>
+<!-- Mock for the Soft Stone Laundry view: animated washer and dryer. Original drawing; the idea of one state class
+     driving CSS-only motion around the drum is inspired by sionetta/wm_animated_ha_card (MIT). Sample data only. -->
+<style>
+@font-face { font-family: "Nunito"; font-weight: 200 1000; font-display: swap; src: url("fonts/nunito-latin.woff2") format("woff2"); }
+:root {
+  --font: "Nunito", system-ui, sans-serif;
+  --ground: #e9e1d7; --ink: #3a2f27; --ink-2: #66574b; --line: rgba(110, 85, 60, .16);
+  --accent: #d77a1f; --ok: #2f7a52; --urgent: #bf3a2e; --cool: #4f8fc9;
+  --hi: rgba(255, 255, 255, .9); --lo: rgba(146, 120, 94, .42);
+  --raised: -7px -7px 16px var(--hi), 8px 8px 18px var(--lo);
+  --raised-sm: -4px -4px 9px var(--hi), 5px 5px 11px var(--lo);
+  --pressed: inset 5px 5px 11px var(--lo), inset -5px -5px 11px var(--hi);
+  --pressed-sm: inset 3px 3px 6px var(--lo), inset -3px -3px 6px var(--hi);
+  --glass: #3b4148; --glass-2: #22272c; --lcd: #2b2622; --lcd-ink: #f4d6a6;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --ground: #2a241f; --ink: #f0e7dd; --ink-2: #b9a99b; --line: rgba(255, 230, 205, .1);
+  --accent: #f0a04b; --ok: #84d2a3; --urgent: #ff8b7b; --cool: #7fb6e6;
+  --hi: rgba(255, 236, 214, .065); --lo: rgba(0, 0, 0, .55); --glass: #161a1e; --glass-2: #0c0e10; --lcd: #15120f;
+} }
+:root[data-theme="dark"] {
+  --ground: #2a241f; --ink: #f0e7dd; --ink-2: #b9a99b; --line: rgba(255, 230, 205, .1);
+  --accent: #f0a04b; --ok: #84d2a3; --urgent: #ff8b7b; --cool: #7fb6e6;
+  --hi: rgba(255, 236, 214, .065); --lo: rgba(0, 0, 0, .55); --glass: #161a1e; --glass-2: #0c0e10; --lcd: #15120f;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: var(--ground); color: var(--ink); font: 600 15px/1.3 var(--font); overflow: hidden; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+.num { font-variant-numeric: tabular-nums; }
+.stage { position: absolute; left: 50%; top: 50%; width: 1280px; height: 800px; transform: translate(-50%, -50%) scale(var(--fit, 1)); padding: 24px; display: grid; grid-template-columns: 96px 1fr; gap: 32px; }
+.rail { border-radius: 48px; box-shadow: var(--raised); }
+.view { display: grid; grid-template-rows: 72px 1fr; gap: 16px; min-height: 0; }
+.vhead { border-radius: 26px; box-shadow: var(--raised); display: flex; align-items: center; gap: 14px; padding: 0 16px 0 14px; }
+.vhead .well { width: 44px; height: 44px; border-radius: 14px; box-shadow: var(--pressed-sm); display: grid; place-items: center; }
+.vhead h1 { font-size: 24px; font-weight: 800; } .vhead .grow { flex: 1; }
+.chip { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 16px; border-radius: 23px; box-shadow: var(--raised-sm); font-weight: 800; font-size: 14.5px; }
+.chip.good { color: var(--ok); }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; min-height: 0; }
+.panel { border-radius: 30px; box-shadow: var(--raised); padding: 18px 20px; display: grid; grid-template-columns: 300px 1fr; gap: 20px; min-height: 0; }
+.ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---- The machine (shared by washer and dryer) ---- */
+.mach { position: relative; width: 300px; height: 360px; align-self: center; }
+.body { position: absolute; inset: 0; border-radius: 34px; box-shadow: var(--raised); background: var(--ground); }
+.panelbar { position: absolute; left: 18px; right: 18px; top: 16px; height: 62px; border-radius: 20px; box-shadow: var(--pressed-sm); display: flex; align-items: center; gap: 12px; padding: 0 14px; }
+.lcd { flex: 1; height: 38px; border-radius: 12px; background: var(--lcd); color: var(--lcd-ink); display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font: 800 18px/1 ui-monospace, "Nunito", monospace; letter-spacing: .02em; box-shadow: inset 0 2px 6px rgba(0, 0, 0, .5); }
+.lcd .dot { width: 9px; height: 9px; border-radius: 50%; background: #6d625a; }
+.knob { width: 40px; height: 40px; border-radius: 50%; box-shadow: var(--raised-sm); position: relative; flex: none; transition: transform .8s cubic-bezier(.2, .8, .2, 1); }
+.knob::after { content: ""; position: absolute; left: 50%; top: 5px; width: 3px; height: 11px; margin-left: -1.5px; border-radius: 2px; background: var(--ink-2); }
+.door { position: absolute; left: 50%; top: 104px; width: 224px; height: 224px; margin-left: -112px; border-radius: 50%; box-shadow: var(--raised); display: grid; place-items: center; }
+.ring { position: absolute; inset: 0; }
+.ring circle { fill: none; stroke-width: 6; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+.ring .track { stroke: var(--line); }
+.ring .prog { stroke: var(--accent); stroke-dasharray: 628; stroke-dashoffset: calc(628 * (1 - var(--p, 0))); transition: stroke-dashoffset .8s ease, stroke .4s; }
+.well { position: relative; width: 180px; height: 180px; border-radius: 50%; box-shadow: var(--pressed); display: grid; place-items: center; }
+.glass { position: relative; width: 156px; height: 156px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 45%, var(--glass), var(--glass-2) 75%); box-shadow: inset 0 0 0 5px rgba(255, 255, 255, .06), inset 0 6px 18px rgba(0, 0, 0, .55); }
+.glass svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.shine { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(ellipse 55% 30% at 35% 22%, rgba(255, 255, 255, .28), transparent 70%); pointer-events: none; }
+.status { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-weight: 900; font-size: 15px; color: var(--ink-2); }
+
+/* Drum contents: everything rotates about the drum centre (78, 78 in a 156 box). */
+.drum, .laundry, .water, .bubbles, .heat, .lint, .holes { transform-origin: 78px 78px; transform-box: view-box; }
+.holes circle { fill: rgba(255, 255, 255, .07); }
+.laundry .cloth { opacity: .95; }
+.water { opacity: 0; transition: opacity .8s; }
+.bubbles circle { fill: rgba(255, 255, 255, .55); opacity: 0; }
+.heat { opacity: 0; transition: opacity .8s; }
+.lint circle { fill: rgba(255, 236, 214, .5); opacity: 0; }
+
+/* ---- Washer states ---- */
+.mach[data-state="wash"] .water, .mach[data-state="rinse"] .water { opacity: 1; }
+.mach[data-state="wash"] .wave { animation: wave 2.6s linear infinite; }
+.mach[data-state="rinse"] .wave { animation: wave 3.6s linear infinite; }
+.mach[data-state="wash"] .laundry { animation: rock 2.4s ease-in-out infinite; }
+.mach[data-state="rinse"] .laundry { animation: rock 3.4s ease-in-out infinite; }
+.mach[data-state="wash"] .holes { animation: rock 2.4s ease-in-out infinite; }
+.mach[data-state="wash"] .bubbles circle { animation: rise 2.2s ease-in infinite; }
+.mach[data-state="rinse"] .bubbles circle:nth-child(odd) { animation: rise 3s ease-in infinite; }
+.mach[data-state="rinse"] .water path { fill: rgba(150, 205, 240, .42); }
+.mach[data-state="spin"] .laundry, .mach[data-state="spin"] .holes { animation: spin .45s linear infinite; }
+.mach[data-state="spin"] .blur { opacity: 1; animation: spin .45s linear infinite; }
+.mach[data-state="spin"] .body, .mach[data-state="spin"] .panelbar, .mach[data-state="spin"] .door { animation: shake .18s linear infinite; }
+.blur { opacity: 0; transition: opacity .4s; transform-origin: 78px 78px; transform-box: view-box; }
+.mach.washer[data-state="wash"] .ring .prog, .mach.washer[data-state="rinse"] .ring .prog, .mach.washer[data-state="spin"] .ring .prog { stroke: var(--cool); }
+
+/* ---- Dryer states ---- */
+.mach[data-state="dry"] .laundry { animation: tumble 2.2s linear infinite; }
+.mach[data-state="dry"] .holes { animation: tumble 2.2s linear infinite; }
+.mach[data-state="dry"] .heat { opacity: 1; animation: glow 2.4s ease-in-out infinite; }
+.mach[data-state="dry"] .lint circle { animation: drift 3s ease-in-out infinite; }
+.mach[data-state="cooling"] .laundry, .mach[data-state="cooling"] .holes { animation: tumble 4.5s linear infinite; }
+.mach[data-state="cooling"] .heat { opacity: .45; filter: hue-rotate(170deg) saturate(.6); }
+.mach.dryer[data-state="dry"] .ring .prog { stroke: var(--accent); }
+.mach.dryer[data-state="cooling"] .ring .prog { stroke: var(--cool); }
+
+/* ---- Shared: running dot, paused, done, off ---- */
+.mach:not([data-state="off"]):not([data-state="end"]):not([data-state="pause"]) .lcd .dot { background: #f2a24a; box-shadow: 0 0 8px #f2a24a; animation: blink 1.6s ease-in-out infinite; }
+.mach[data-state="pause"] .lcd .t { animation: blink 1s steps(2, start) infinite; }
+.mach[data-state="pause"] .water { opacity: .8; }
+.mach[data-state="end"] .door { box-shadow: var(--raised), 0 0 0 3px rgba(47, 122, 82, .35), 0 0 28px rgba(47, 122, 82, .35); }
+.mach[data-state="end"] .ring .prog { stroke: var(--ok); }
+.mach[data-state="end"] .lcd .dot { background: #59c08a; box-shadow: 0 0 8px #59c08a; }
+.mach[data-state="off"] .glass { filter: grayscale(.4) brightness(.8); }
+.mach[data-state="off"] .knob { transform: rotate(-60deg); }
+.mach:not([data-state="off"]) .knob { transform: rotate(40deg); }
+
+@keyframes rock { 0%, 100% { transform: rotate(-22deg); } 50% { transform: rotate(22deg); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes tumble { to { transform: rotate(-360deg); } }
+@keyframes wave { from { transform: translateX(0); } to { transform: translateX(-78px); } }
+@keyframes rise { 0% { opacity: 0; transform: translateY(0) scale(.6); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-60px) scale(1.1); } }
+@keyframes shake { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(.8px, -.6px); } 50% { transform: translate(-.7px, .5px); } 75% { transform: translate(.5px, .7px); } }
+@keyframes glow { 0%, 100% { opacity: .65; } 50% { opacity: 1; } }
+@keyframes drift { 0% { opacity: 0; transform: translate(0, 0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(10px, -40px); } }
+@keyframes blink { 50% { opacity: .35; } }
+.door { transform-origin: center; }
+.mach[data-state="spin"] .door { animation-name: shake2; }
+@keyframes shake2 { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(.9px, -.6px); } 50% { transform: translate(-.8px, .5px); } 75% { transform: translate(.5px, .8px); } }
+@media (prefers-reduced-motion: reduce) { .mach * { animation: none !important; } }
+
+/* ---- Right side of each panel: details, as on today's page ---- */
+.side { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding-top: 4px; }
+.side h2 { font-size: 22px; font-weight: 900; display: flex; align-items: center; gap: 10px; }
+.side .state { font-size: 15px; font-weight: 800; color: var(--accent); }
+.mach-off + .side .state { color: var(--ink-2); }
+.kv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; padding: 12px 14px; border-radius: 18px; box-shadow: var(--pressed-sm); font-size: 14px; }
+.kv > div { display: grid; gap: 1px; } .kv small { color: var(--ink-2); font-weight: 700; font-size: 12.5px; } .kv b { font-weight: 900; font-size: 15px; }
+.phases { display: flex; gap: 6px; }
+.phases span { flex: 1; text-align: center; padding: 6px 0; border-radius: 12px; font-size: 12.5px; font-weight: 800; color: var(--ink-2); box-shadow: var(--raised-sm); }
+.phases span.done { color: var(--ok); box-shadow: var(--pressed-sm); }
+.phases span.now { color: var(--accent); box-shadow: var(--pressed-sm); }
+.tog { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; border-radius: 18px; box-shadow: var(--raised-sm); font-weight: 800; }
+.tog .sw { margin-left: auto; width: 50px; height: 30px; border-radius: 15px; box-shadow: var(--pressed-sm); position: relative; }
+.tog .sw::after { content: ""; position: absolute; top: 3px; left: 23px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); }
+
+/* mock-up controls (not part of the design) */
+.demo { position: fixed; z-index: 9; left: 50%; bottom: 8px; transform: translateX(-50%); display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; font: 700 12px/1 system-ui, sans-serif; max-width: 96vw; }
+[hidden] { display: none !important; }
+.demo b { align-self: center; color: #8a7b6e; padding: 0 4px; }
+.demo button { padding: 8px 10px; border-radius: 8px; background: #1b1714; color: #f3ede6; }
+.demo button.on { background: #d77a1f; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="rail"></div>
+  <main class="view">
+    <header class="vhead"><span class="well"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="2"/><circle cx="12" cy="13" r="4.5"/><path d="M7.5 6h1M11 6h1"/></svg></span><h1>Laundry</h1><span class="grow"></span>
+      <span class="chip good">☀ Good drying day</span><span class="chip">No leak</span><span class="chip">Laundry door: Closed</span></header>
+    <div class="cols">
+      <section class="panel">
+        <div class="mach washer" id="washer" data-state="wash"></div>
+        <div class="side" id="washerSide"></div>
+      </section>
+      <section class="panel">
+        <div class="mach dryer" id="dryer" data-state="dry"></div>
+        <div class="side" id="dryerSide"></div>
+      </section>
+    </div>
+  </main>
+</div>
+<div class="demo" id="demo"></div>
+<script>
+// ---- Drawing: one machine, two drum contents ----
+const CLOTHES = [ // [colour, path] : soft fabric shapes around the drum
+  ['#d9534f', 'M40 96c10-14 30-16 40-4 6 8-2 20-16 20-14 0-28-6-24-16z'],
+  ['#4f8fc9', 'M80 104c12-10 32-6 34 8 1 10-14 14-26 10-10-3-14-12-8-18z'],
+  ['#e8b84a', 'M52 112c8-6 22-4 26 4 3 7-6 12-16 11-9-1-14-9-10-15z'],
+  ['#e7e1d6', 'M88 84c8-8 22-6 24 4 1 8-10 11-18 9-8-2-11-8-6-13z'],
+];
+function machine(kind) {
+  const holes = Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * Math.PI * 2; return `<circle cx="${78 + Math.cos(a) * 64}" cy="${78 + Math.sin(a) * 64}" r="3"/>`; }).join('');
+  const cloth = CLOTHES.map(([c, d]) => `<path class="cloth" d="${d}" fill="${c}"/>`).join('');
+  const bubbles = Array.from({ length: 9 }, (_, i) => `<circle cx="${32 + (i * 11) % 92}" cy="${118 + (i % 3) * 8}" r="${2 + (i % 3)}" style="animation-delay:${(i * 0.27).toFixed(2)}s"/>`).join('');
+  const lint = Array.from({ length: 6 }, (_, i) => `<circle cx="${40 + i * 15}" cy="${110 - (i % 2) * 14}" r="1.8" style="animation-delay:${(i * 0.5).toFixed(1)}s"/>`).join('');
+  const wave = 'M0 92 q19.5 -8 39 0 t39 0 t39 0 t39 0 t39 0 t39 0 V160 H0z';
+  return `<div class="body"></div>
+    <div class="panelbar"><div class="lcd"><span class="t num"></span><span class="dot"></span></div><div class="knob"></div></div>
+    <div class="door"><svg class="ring" viewBox="0 0 224 224"><circle class="track" cx="112" cy="112" r="100"/><circle class="prog" cx="112" cy="112" r="100"/></svg>
+      <div class="well"><div class="glass"><svg viewBox="0 0 156 156" aria-hidden="true">
+        <defs><radialGradient id="heat-${kind}" cx="50%" cy="60%" r="60%"><stop offset="0" stop-color="#ff9a3c" stop-opacity=".55"/><stop offset="1" stop-color="#ff6a1f" stop-opacity="0"/></radialGradient></defs>
+        <g class="heat"><circle cx="78" cy="78" r="78" fill="url(#heat-${kind})"/></g>
+        <g class="holes">${holes}</g>
+        <g class="laundry">${cloth}</g>
+        <g class="water"><path class="wave" d="${wave}" fill="rgba(110, 180, 230, .5)"/></g>
+        <g class="bubbles">${bubbles}</g>
+        <g class="blur"><circle cx="78" cy="78" r="44" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="22" stroke-dasharray="40 30"/></g>
+        <g class="lint">${lint}</g>
+      </svg><span class="shine"></span></div></div></div>`;
+}
+document.getElementById('washer').innerHTML = machine('w');
+document.getElementById('dryer').innerHTML = machine('d');
+
+// ---- Sample states (LG ThinQ words, as the sensors report them) ----
+const W = { off: ['Off', 0, '--:--'], wash: ['Washing', .25, '0:42'], rinse: ['Rinsing', .55, '0:24'], spin: ['Spinning', .82, '0:09'], pause: ['Paused', .55, '0:24'], end: ['Finished', 1, 'End'] };
+const D = { off: ['Off', 0, '--:--'], dry: ['Drying', .4, '0:55'], cooling: ['Cooling', .9, '0:06'], pause: ['Paused', .4, '0:55'], end: ['Finished', 1, 'End'] };
+const PH_W = ['wash', 'rinse', 'spin'], PH_D = ['dry', 'cooling'];
+function side(el, title, icon, label, state, phases, kv, toggles) {
+  const idx = phases.indexOf(state === 'pause' ? phases[1] : state);
+  el.innerHTML = `<h2>${title}</h2><div class="state">${label}</div>
+    <div class="phases">${phases.map((p, i) => `<span class="${state === 'end' || (idx > i) ? 'done' : idx === i ? 'now' : ''}">${p === 'cooling' ? 'Cool' : p[0].toUpperCase() + p.slice(1)}</span>`).join('')}</div>
+    <div class="kv">${kv.map(([k, v]) => `<div><small>${k}</small><b class="num">${v}</b></div>`).join('')}</div>
+    ${toggles.map((t) => `<div class="tog">${t}<span class="sw"></span></div>`).join('')}`;
+}
+function set(kind, state) {
+  const m = document.getElementById(kind), [label, p, t] = (kind === 'washer' ? W : D)[state];
+  m.dataset.state = state; m.style.setProperty('--p', p); m.querySelector('.t').textContent = t;
+  m.classList.toggle('mach-off', state === 'off');
+  const left = t.includes(':') && t !== '--:--' ? `${label} · ${Number(t.split(':')[0]) * 60 + Number(t.split(':')[1])} min left` : label;
+  if (kind === 'washer') side(document.getElementById('washerSide'), 'Washer', 'washer', left, state, PH_W,
+    [['Last run', '62 min'], ['Last started', 'Sun 9:10 am'], ['Energy', '0.84 kWh'], ['Cost', '$0.32']], ['Notify when done']);
+  else side(document.getElementById('dryerSide'), 'Dryer', 'dryer', left, state, PH_D,
+    [['Last run', '48 min'], ['Last started', 'Sun 10:05 am']], ['Dryer power', 'Notify when done']);
+  document.querySelectorAll(`[data-k="${kind}"]`).forEach((b) => b.classList.toggle('on', b.dataset.s === state));
+}
+const demo = document.getElementById('demo');
+demo.innerHTML = '<b>Washer</b>' + Object.keys(W).map((s) => `<button data-k="washer" data-s="${s}">${W[s][0]}</button>`).join('')
+  + '<b>Dryer</b>' + Object.keys(D).map((s) => `<button data-k="dryer" data-s="${s}">${D[s][0]}</button>`).join('')
+  + '<button data-theme>Light/Dark</button>';
+demo.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-theme')) { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'dark' ? 'light' : 'dark'; return; } set(b.dataset.k, b.dataset.s); };
+const q = new URLSearchParams(location.search);
+set('washer', q.get('w') || 'wash'); set('dryer', q.get('d') || 'dry');
+if (q.get('theme')) document.documentElement.dataset.theme = q.get('theme');
+if (q.has('nodemo')) demo.hidden = true;
+const fit = () => document.documentElement.style.setProperty('--fit', Math.min(innerWidth / 1280, innerHeight / 800));
+fit(); addEventListener('resize', fit);
+</script>
+</body>
+</html>

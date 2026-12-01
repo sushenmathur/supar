@@ -1681,3 +1681,83 @@ body { background-image: none; font-family: var(--font); }
 .clim .seg.modes button.cur { background: var(--accent); color: var(--accent-ink); box-shadow: var(--raised-sm); }
 /* Clock a little bolder. */
 .clockplate .clock { font-weight: 500; }
+
+/* ===== Laundry: animated washer and dryer (approved mock: dashboards/home-calm/laundry-mock.html) ===== */
+.lpanel { grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: none; align-items: center; column-gap: 20px; padding: 18px 20px; }
+.lmach { position: relative; width: 300px; height: 360px; --glass: #3b4148; --glass-2: #22272c; --lcd: #2b2622; --lcd-ink: #f4d6a6; --cool: #4f8fc9; }
+.lbody { position: absolute; inset: 0; border-radius: 34px; box-shadow: var(--raised); background: var(--ground); }
+.lbar { position: absolute; left: 18px; right: 18px; top: 16px; height: 62px; border-radius: 20px; box-shadow: var(--pressed-sm); display: flex; align-items: center; gap: 12px; padding: 0 14px; }
+.lcd { flex: 1; height: 38px; border-radius: 12px; background: var(--lcd); color: var(--lcd-ink); display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font: 800 18px/1 ui-monospace, var(--font), monospace; box-shadow: inset 0 2px 6px rgba(0, 0, 0, .5); }
+.ldot { width: 9px; height: 9px; border-radius: 50%; background: #6d625a; }
+.lmach .knob { width: 40px; height: 40px; border-radius: 50%; box-shadow: var(--raised-sm); position: relative; flex: none; transform: rotate(40deg); transition: transform .8s cubic-bezier(.2, .8, .2, 1); }
+.lmach .knob::after { content: ""; position: absolute; left: 50%; top: 5px; width: 3px; height: 11px; margin-left: -1.5px; border-radius: 2px; background: var(--ink-2); }
+.ldoor { position: absolute; left: 50%; top: 104px; width: 224px; height: 224px; margin-left: -112px; border-radius: 50%; box-shadow: var(--raised); display: grid; place-items: center; }
+.lring { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lring circle { fill: none; stroke-width: 6; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+.lring .track { stroke: var(--line); }
+.lring .prog { stroke: var(--accent-warm); stroke-dasharray: 628; stroke-dashoffset: calc(628 * (1 - var(--p, 0))); transition: stroke-dashoffset .8s ease, stroke .4s; }
+.lwell { position: relative; width: 180px; height: 180px; border-radius: 50%; box-shadow: var(--pressed); display: grid; place-items: center; }
+.lglass { position: relative; width: 156px; height: 156px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 45%, var(--glass), var(--glass-2) 75%); box-shadow: inset 0 0 0 5px rgba(255, 255, 255, .06), inset 0 6px 18px rgba(0, 0, 0, .55); }
+.lglass svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lglass .shine { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(ellipse 55% 30% at 35% 22%, rgba(255, 255, 255, .28), transparent 70%); }
+.lmach .laundry, .lmach .holes, .lmach .blur { transform-origin: 78px 78px; transform-box: view-box; }
+.lmach .holes circle { fill: rgba(255, 255, 255, .07); }
+.lmach .water { opacity: 0; transition: opacity .8s; } .lmach .wave { fill: rgba(110, 180, 230, .5); }
+.lmach .bubbles circle { fill: rgba(255, 255, 255, .55); opacity: 0; }
+.lmach .heat, .lmach .blur { opacity: 0; transition: opacity .8s; }
+.lmach .lint circle { fill: rgba(255, 236, 214, .5); opacity: 0; }
+/* washer */
+.lmach[data-phase="wash"] .water, .lmach[data-phase="rinse"] .water, .lmach[data-phase="pause"].washer .water { opacity: 1; }
+.lmach[data-phase="rinse"] .wave { fill: rgba(150, 205, 240, .42); }
+.lmach.washer:is([data-phase="wash"], [data-phase="rinse"], [data-phase="spin"]) .lring .prog { stroke: var(--cool); }
+/* dryer */
+.lmach.dryer[data-phase="dry"] .lring .prog { stroke: var(--accent-warm); }
+.lmach.dryer[data-phase="cooling"] .lring .prog { stroke: var(--cool); }
+.lmach[data-phase="cooling"] .heat { opacity: .45; filter: hue-rotate(170deg) saturate(.6); }
+/* finished, off */
+.lmach[data-phase="end"] .ldoor { box-shadow: var(--raised), 0 0 0 3px rgba(47, 122, 82, .35), 0 0 28px rgba(47, 122, 82, .35); }
+.lmach[data-phase="end"] .lring .prog { stroke: var(--ok); }
+.lmach[data-phase="end"] .ldot { background: #59c08a; box-shadow: 0 0 8px #59c08a; }
+.lmach[data-phase="off"] .lglass { filter: grayscale(.4) brightness(.8); }
+.lmach[data-phase="off"] .knob { transform: rotate(-60deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .lmach[data-phase="wash"] .wave { animation: lwave 2.6s linear infinite; }
+  .lmach[data-phase="rinse"] .wave { animation: lwave 3.6s linear infinite; }
+  .lmach[data-phase="wash"] :is(.laundry, .holes) { animation: lrock 2.4s ease-in-out infinite; }
+  .lmach[data-phase="rinse"] .laundry { animation: lrock 3.4s ease-in-out infinite; }
+  .lmach[data-phase="wash"] .bubbles circle { animation: lrise 2.2s ease-in infinite; }
+  .lmach[data-phase="rinse"] .bubbles circle:nth-child(odd) { animation: lrise 3s ease-in infinite; }
+  .lmach[data-phase="spin"] :is(.laundry, .holes) { animation: lspin .45s linear infinite; }
+  .lmach[data-phase="spin"] .blur { opacity: 1; animation: lspin .45s linear infinite; }
+  .lmach[data-phase="spin"] :is(.lbody, .lbar, .ldoor) { animation: lshake .18s linear infinite; }
+  .lmach[data-phase="dry"] :is(.laundry, .holes) { animation: ltumble 2.2s linear infinite; }
+  .lmach[data-phase="dry"] .heat { opacity: 1; animation: lglow 2.4s ease-in-out infinite; }
+  .lmach[data-phase="dry"] .lint circle { animation: ldrift 3s ease-in-out infinite; }
+  .lmach[data-phase="cooling"] :is(.laundry, .holes) { animation: ltumble 4.5s linear infinite; }
+  .lmach:is([data-phase="wash"], [data-phase="rinse"], [data-phase="spin"], [data-phase="dry"], [data-phase="cooling"]) .ldot { background: #f2a24a; box-shadow: 0 0 8px #f2a24a; animation: lblink 1.6s ease-in-out infinite; }
+  .lmach[data-phase="pause"] .lcd .num { animation: lblink 1s steps(2, start) infinite; }
+}
+html.still .lmach * { animation-play-state: paused !important; }
+@keyframes lrock { 0%, 100% { transform: rotate(-22deg); } 50% { transform: rotate(22deg); } }
+@keyframes lspin { to { transform: rotate(360deg); } }
+@keyframes ltumble { to { transform: rotate(-360deg); } }
+@keyframes lwave { from { transform: translateX(0); } to { transform: translateX(-78px); } }
+@keyframes lrise { 0% { opacity: 0; transform: translateY(0) scale(.6); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-60px) scale(1.1); } }
+@keyframes lshake { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(.8px, -.6px); } 50% { transform: translate(-.7px, .5px); } 75% { transform: translate(.5px, .7px); } }
+@keyframes lglow { 0%, 100% { opacity: .65; } 50% { opacity: 1; } }
+@keyframes ldrift { 0% { opacity: 0; transform: translate(0, 0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(10px, -40px); } }
+@keyframes lblink { 50% { opacity: .35; } }
+/* the details beside each machine */
+.lside { display: flex; flex-direction: column; gap: 12px; min-width: 0; align-self: start; padding-top: 8px; }
+.lside h2 { font-size: 22px; font-weight: 900; }
+.lstate { font-size: 15px; font-weight: 800; color: var(--accent-warm); } .lstate.idle { color: var(--ink-2); }
+.lsteps { display: flex; gap: 6px; }
+.lsteps span { flex: 1; text-align: center; padding: 6px 0; border-radius: 12px; font-size: 12.5px; font-weight: 800; color: var(--ink-2); box-shadow: var(--raised-sm); }
+.lsteps span.done { color: var(--ok); box-shadow: var(--pressed-sm); } .lsteps span.now { color: var(--accent-warm); box-shadow: var(--pressed-sm); }
+.lkv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; padding: 12px 14px; border-radius: 18px; box-shadow: var(--pressed-sm); }
+.lkv > div { display: grid; gap: 1px; min-width: 0; } .lkv small { color: var(--ink-2); font-weight: 700; font-size: 12.5px; } .lkv b { font-weight: 900; font-size: 15px; overflow-wrap: anywhere; }
+.lpanel .lside .grid { gap: 10px; }
+.lpanel { align-content: center; }
+.lpanel .lside { align-self: center; padding-top: 0; }
+.lpanel .lside .tile .name { white-space: normal; overflow: visible; text-overflow: clip; }
+.lpanel .lside .tile .name .tk { animation: none; }

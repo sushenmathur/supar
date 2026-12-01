@@ -58,3 +58,13 @@ test('stone: temperatures round to the nearest half degree', () => {
   assert.deepEqual([26.89, 25.14, 24.8, 26.3, 26.25, 25, 22.5].map(S.halfDeg), ['27', '25', '25', '26.5', '26.5', '25', '22.5']);
   assert.equal(S.halfDeg('unavailable'), '');
 });
+
+test('stone: laundry phases and progress', () => {
+  const w = (s) => S.laundryPhase(s, 'washer'), d = (s) => S.laundryPhase(s, 'dryer');
+  assert.deepEqual(['wash', 'rinse', 'spin', 'end', 'pause', 'power_off', 'running'].map(w), ['wash', 'rinse', 'spin', 'end', 'pause', 'off', 'wash']);
+  assert.deepEqual(['dry', 'cooling', 'end', 'power_off', 'running'].map(d), ['dry', 'cooling', 'end', 'off', 'dry']);
+  const now = Date.parse('2026-12-01T10:00:00Z');
+  assert.equal(S.laundryProgress('2026-12-01T10:30:00Z', 60, now), 0.5);
+  assert.equal(S.laundryProgress('unknown', 60, now), null);
+  assert.equal(S.laundryProgress('2026-12-01T10:30:00Z', 0, now), null);
+});

@@ -1,6 +1,6 @@
 // Sub-views ported from master.yaml (security, lights, homeclimate, living-room, garage, kidsroom,
 // outdoor, laundry, music). Each view: { ids, render(c), actions? }. `c` is the context from app.js.
-import { energyHud } from './energyhud.js?v=7';
+import { energyHud } from './energyhud.js?v=8';
 
 // ---- Shared helpers ----
 const st = (c, id) => c.get(id)?.state;
@@ -397,6 +397,41 @@ export function dryingText(weather) {
 const LEAK = 'binary_sensor.0x0c2a6ffffe3be7d5_water_leak';
 const fmtDate = (c, id) => { const s = st(c, id); const t = Date.parse(s); return Number.isFinite(t) ? new Date(t).toLocaleString('en-AU', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '—'; };
 
+// ---- Laundry: animated washer and dryer ----
+// Original drawing in Soft Stone. One data-phase attribute (off, wash, rinse, spin, dry, cooling, pause, end) drives
+// CSS-only motion around the drum; the approach is inspired by sionetta/wm_animated_ha_card (MIT), no code copied.
+const CLOTHES = [['#d9534f', 'M40 96c10-14 30-16 40-4 6 8-2 20-16 20-14 0-28-6-24-16z'], ['#4f8fc9', 'M80 104c12-10 32-6 34 8 1 10-14 14-26 10-10-3-14-12-8-18z'],
+  ['#e8b84a', 'M52 112c8-6 22-4 26 4 3 7-6 12-16 11-9-1-14-9-10-15z'], ['#e7e1d6', 'M88 84c8-8 22-6 24 4 1 8-10 11-18 9-8-2-11-8-6-13z']];
+function machineArt(kind, phase, progress, display) {
+  const holes = Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * Math.PI * 2; return `<circle cx="${(78 + Math.cos(a) * 64).toFixed(1)}" cy="${(78 + Math.sin(a) * 64).toFixed(1)}" r="3"/>`; }).join('');
+  const cloth = CLOTHES.map(([col, d]) => `<path d="${d}" fill="${col}"/>`).join('');
+  const bubbles = Array.from({ length: 9 }, (_, i) => `<circle cx="${32 + (i * 11) % 92}" cy="${118 + (i % 3) * 8}" r="${2 + (i % 3)}" style="animation-delay:${(i * 0.27).toFixed(2)}s"/>`).join('');
+  const lint = Array.from({ length: 6 }, (_, i) => `<circle cx="${40 + i * 15}" cy="${110 - (i % 2) * 14}" r="1.8" style="animation-delay:${(i * 0.5).toFixed(1)}s"/>`).join('');
+  return `<div class="lmach ${kind}" data-phase="${phase}" style="--p:${progress}" aria-hidden="true"><div class="lbody"></div>
+    <div class="lbar"><div class="lcd"><span class="num">${display}</span><span class="ldot"></span></div><div class="knob"></div></div>
+    <div class="ldoor"><svg class="lring" viewBox="0 0 224 224"><circle class="track" cx="112" cy="112" r="100"/><circle class="prog" cx="112" cy="112" r="100"/></svg>
+      <div class="lwell"><div class="lglass"><svg viewBox="0 0 156 156">
+        <defs><radialGradient id="lheat-${kind}" cx="50%" cy="60%" r="60%"><stop offset="0" stop-color="#ff9a3c" stop-opacity=".55"/><stop offset="1" stop-color="#ff6a1f" stop-opacity="0"/></radialGradient></defs>
+        <g class="heat"><circle cx="78" cy="78" r="78" fill="url(#lheat-${kind})"/></g><g class="holes">${holes}</g><g class="laundry">${cloth}</g>
+        <g class="water"><path class="wave" d="M0 92 q19.5 -8 39 0 t39 0 t39 0 t39 0 t39 0 t39 0 V160 H0z"/></g><g class="bubbles">${bubbles}</g>
+        <g class="blur"><circle cx="78" cy="78" r="44" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="22" stroke-dasharray="40 30"/></g><g class="lint">${lint}</g>
+      </svg><span class="shine"></span></div></div></div></div>`;
+}
+function laundryPanel(c, { kind, title, statusId, endId, durId, startId, kv, toggles }) {
+  const m = c.H.machine(c.get, statusId, endId);
+  const phase = c.H.laundryPhase(st(c, statusId), kind);
+  const prog = phase === 'end' ? 1 : phase === 'off' ? 0 : c.H.laundryProgress(st(c, endId), st(c, durId)) ?? 0;
+  const left = Date.parse(st(c, endId) ?? '');
+  const mins = Number.isFinite(left) ? Math.max(0, Math.ceil((left - Date.now()) / 60000)) : null;
+  const display = phase === 'off' ? '--:--' : phase === 'end' ? 'End' : mins != null && mins > 0 ? `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}` : '-:--';
+  const steps = kind === 'washer' ? [['wash', 'Wash'], ['rinse', 'Rinse'], ['spin', 'Spin']] : [['dry', 'Dry'], ['cooling', 'Cool']];
+  const at = steps.findIndex(([k]) => k === phase);
+  const stepsHtml = `<div class="lsteps">${steps.map(([k, n], i) => `<span class="${phase === 'end' || (at > i) ? 'done' : at === i ? 'now' : ''}">${n}</span>`).join('')}</div>`;
+  return `<section class="panel b lpanel${m.on ? ' running' : ''}">${machineArt(kind, phase, prog.toFixed(3), display)}
+    <div class="lside"><h2>${title}</h2><div class="lstate${m.on && phase !== 'end' ? '' : ' idle'}">${c.esc(phase === 'end' ? 'Finished' : m.label)}</div>${stepsHtml}
+      <div class="lkv">${kv.map(([k, v]) => `<div><small>${k}</small><b class="num">${v}</b></div>`).join('')}</div>${toggles}</div></section>`;
+}
+
 const laundry = {
   ids: ['weather.north_lakes_weather', LEAK, 'binary_sensor.laundrydoorsensor_contact', 'sensor.washer_current_status', 'sensor.washer_remaining_time', 'sensor.laundry_plug_energy',
     'input_number.energy_rate_day', 'input_number.wm_last_duration', 'input_datetime.wm_last_start', 'automation.washing_completed_notification',
@@ -406,17 +441,15 @@ const laundry = {
     const right = `<div class="seg">${chip(c, { icon: dry.level === 'bad' ? 'rain' : 'sun', text: dry.text, alert: dry.level === 'bad', on: dry.level === 'good' })}
       ${chip(c, { icon: 'drop', text: on(c, LEAK) ? 'Water leak' : 'No leak', alert: on(c, LEAK) })}
       ${chip(c, { icon: 'door', text: `Laundry door: ${on(c, 'binary_sensor.laundrydoorsensor_contact') ? 'Open' : 'Closed'}`, alert: on(c, 'binary_sensor.laundrydoorsensor_contact') })}</div>`;
-    const w = c.H.machine(c.get, 'sensor.washer_current_status', 'sensor.washer_remaining_time');
     const energy = num(c, 'sensor.laundry_plug_energy');
     const rate = num(c, 'input_number.energy_rate_day');
-    const washer = panel(c, { title: 'Washer', icon: 'washer', sub: w.label, cls: w.on ? 'on' : '',
-      body: `<div class="kv"><span>Last run</span><span>${num(c, 'input_number.wm_last_duration') ?? '—'} min</span><span>Last started</span><span>${fmtDate(c, 'input_datetime.wm_last_start')}</span>
-        <span>Energy</span><span>${energy != null ? `${energy} ${unit(c, 'sensor.laundry_plug_energy')}` : '—'}</span><span>Cost</span><span>${energy != null && rate != null ? `$${(energy * rate).toFixed(2)}` : '—'}</span></div>`
-        + grid(1, toggleTile(c, 'automation.washing_completed_notification', 'Notify when done', 'megaphone')) });
-    const d = c.H.machine(c.get, 'sensor.dryer_current_status', 'sensor.dryer_remaining_time');
-    const dryer = panel(c, { title: 'Dryer', icon: 'dryer', sub: d.label, cls: d.on ? 'on' : '',
-      body: `<div class="kv"><span>Last run</span><span>${num(c, 'input_number.dm_last_duration') ?? '—'} min</span><span>Last started</span><span>${fmtDate(c, 'input_datetime.dm_last_start')}</span></div>`
-        + grid(1, toggleTile(c, 'switch.dryer_power', 'Dryer power', 'plug') + toggleTile(c, 'automation.washing_machine_finished_announcement', 'Notify when done', 'megaphone')) });
+    const washer = laundryPanel(c, { kind: 'washer', title: 'Washer', statusId: 'sensor.washer_current_status', endId: 'sensor.washer_remaining_time', durId: 'input_number.wm_last_duration',
+      kv: [['Last run', `${num(c, 'input_number.wm_last_duration') ?? '—'} min`], ['Last started', fmtDate(c, 'input_datetime.wm_last_start')],
+        ['Energy', energy != null ? `${energy} ${unit(c, 'sensor.laundry_plug_energy')}` : '—'], ['Cost', energy != null && rate != null ? `$${(energy * rate).toFixed(2)}` : '—']],
+      toggles: grid(1, toggleTile(c, 'automation.washing_completed_notification', 'Notify when done', 'megaphone')) });
+    const dryer = laundryPanel(c, { kind: 'dryer', title: 'Dryer', statusId: 'sensor.dryer_current_status', endId: 'sensor.dryer_remaining_time', durId: 'input_number.dm_last_duration',
+      kv: [['Last run', `${num(c, 'input_number.dm_last_duration') ?? '—'} min`], ['Last started', fmtDate(c, 'input_datetime.dm_last_start')]],
+      toggles: grid(1, toggleTile(c, 'switch.dryer_power', 'Dryer power', 'plug') + toggleTile(c, 'automation.washing_machine_finished_announcement', 'Notify when done', 'megaphone')) });
     return head(c, { icon: 'washer', title: 'Laundry', right }) + cols('repeat(2, minmax(0, 1fr))', washer + dryer);
   },
 };

@@ -1,4 +1,4 @@
-import { applyEntityDiff, cap, isUnavailable } from './state.js?v=7';
+import { applyEntityDiff, cap, isUnavailable } from './state.js?v=8';
 
 const POWER = new Set(['light', 'switch', 'input_boolean']);
 const OPTIONS = new Set(['select', 'input_select']);

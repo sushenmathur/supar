@@ -177,6 +177,16 @@ const tokens = () => localStorage.setItem('hassTokens', JSON.stringify({ hassUrl
   check('Kids Rooms chips show whole labels', await p.locator('#subview .panel.kid .chip > span').evaluateAll((els) => els.every((e) => e.scrollWidth <= e.clientWidth + 1)));
   await p.locator('#tabs .homebtn').click(); await sleep(400);
 
+  // Laundry: an animated washer and dryer whose phase follows the status sensors.
+  await setState('sensor.washer_current_status', 'spin'); await setState('sensor.dryer_current_status', 'dry');
+  await p.evaluate(() => { location.hash = '#laundry'; }); await sleep(600);
+  check('laundry: washer spins, dryer dries', (await p.locator('.lmach').evaluateAll((e) => e.map((x) => x.dataset.phase))).join(',') === 'spin,dry');
+  check('laundry: drum is animated', await p.locator('.lmach.washer .laundry').evaluate((e) => getComputedStyle(e).animationName) === 'lspin');
+  await setState('sensor.washer_current_status', 'end'); await sleep(400);
+  check('laundry: finished shows End', (await p.locator('.lmach.washer').getAttribute('data-phase')) === 'end' && /End/.test(await text('.lmach.washer .lcd')) && /Finished/.test(await text('.lpanel .lstate')));
+  await setState('sensor.washer_current_status', 'power_off'); await setState('sensor.dryer_current_status', 'power_off');
+  await p.locator('#tabs .homebtn').click(); await sleep(400);
+
   // Every sub-view opens from the rail or a route and shows its content, then the home icon comes back.
   for (const r of ['rooms', 'lights', 'homeclimate', 'security', 'music', 'energy-dashboard', 'living-room', 'kidsroom', 'garage', 'outdoor', 'laundry']) {
     if (r === 'rooms') { await p.locator('#tabs [data-act="rooms"]').click(); await sleep(300); check('Rooms lists the rooms', await open() && await p.locator('#sheet [data-arg="#garage"]').count() === 1); await close(); continue; }

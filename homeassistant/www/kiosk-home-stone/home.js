@@ -1,5 +1,5 @@
 // Ports of the hubhome cards' logic (master.yaml). Pure: each function takes `get(id)` → state object.
-import { E, FAV, LIGHT_POOL, LIGHT_META, ROOM_LIGHTS, SECURITY_CONTACTS, MEDIA, MEDIA_PLAYERS, BINS } from './config.js?v=7';
+import { E, FAV, LIGHT_POOL, LIGHT_META, ROOM_LIGHTS, SECURITY_CONTACTS, MEDIA, MEDIA_PLAYERS, BINS } from './config.js?v=8';
 
 const st = (get, id) => get(id)?.state;
 const on = (get, id) => st(get, id) === 'on';
@@ -410,6 +410,30 @@ export function energy(get) {
 // ---- Appliances, Robbie, bins ----
 
 const MACHINE_WORDS = { rinse_hold: 'Rinse hold', cool_down: 'Cooling', steam_softening: 'Steam', wrinkle_care: 'Wrinkle care' };
+
+/** Which animation a washer or dryer shows, from its status word (LG ThinQ and similar):
+ *  off · wash · rinse · spin · dry · cooling · pause · end. Running words it doesn't know animate as the
+ *  machine's main phase (wash for the washer, dry for the dryer). */
+export function laundryPhase(state, kind) {
+  const s = String(state ?? '').toLowerCase();
+  if (!s || ['power_off', 'off', 'unavailable', 'unknown', 'none'].includes(s)) return 'off';
+  if (/end|finish|complete|done/.test(s)) return 'end';
+  if (/pause|hold|reservation|standby|initial/.test(s)) return 'pause';
+  if (/spin/.test(s)) return kind === 'washer' ? 'spin' : 'dry';
+  if (/rinse/.test(s)) return kind === 'washer' ? 'rinse' : 'dry';
+  if (/cool/.test(s)) return kind === 'washer' ? 'wash' : 'cooling';
+  if (/dry|wrinkle|steam|refresh/.test(s)) return kind === 'washer' ? 'wash' : 'dry';
+  return kind === 'washer' ? 'wash' : 'dry';
+}
+
+/** Share of the cycle done (0–1), from the finish time and the last run's length (minutes). null if unknown. */
+export function laundryProgress(endIso, lastMins, now = Date.now()) {
+  const t = Date.parse(endIso ?? '');
+  const total = Number(lastMins);
+  if (!Number.isFinite(t) || !(total > 0)) return null;
+  const left = Math.max(0, (t - now) / 60000);
+  return Math.min(1, Math.max(0.03, 1 - left / total));
+}
 
 export function machine(get, statusId, endId, now = Date.now()) {
   const s = st(get, statusId);
