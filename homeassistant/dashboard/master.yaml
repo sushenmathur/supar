@@ -814,6 +814,59 @@ button_card_templates:
       icon:
         - color: |
             [[[ return states[variables.sel]?.state === 'on' ? 'var(--primary-text-color)' : 'var(--secondary-text-color)'; ]]]
+  lr_tile:
+    show_icon: true
+    show_name: true
+    show_state: true
+    tap_action:
+      action: toggle
+    hold_action:
+      action: more-info
+    state_display: |
+      [[[ return entity.state === 'on' ? 'On' : entity.state === 'off' ? 'Off' : entity.state; ]]]
+    styles:
+      card:
+        - min-height: 58px
+        - border-radius: 27px
+        - padding: 8px 14px
+        - background: |
+            [[[ return entity.state === 'on' ? 'linear-gradient(145deg, rgba(255,222,140,0.95), rgba(255,170,70,0.75))' : 'var(--glass-bg-soft)'; ]]]
+        - border: 1px solid var(--glass-border)
+        - box-shadow: |
+            [[[ return (entity.state === 'on' ? '0 0 18px rgba(255,170,60,0.45), ' : '') + 'inset 0 1px 0 var(--glass-hi)'; ]]]
+        - color: |
+            [[[ return entity.state === 'on' ? '#2a1700' : 'var(--primary-text-color)'; ]]]
+      grid:
+        - grid-template-areas: '"i n" "i s"'
+        - grid-template-columns: 40px 1fr
+        - column-gap: 12px
+        - align-items: center
+      img_cell:
+        - width: 40px
+        - height: 40px
+        - border-radius: 50%
+        - background: |
+            [[[ return entity.state === 'on' ? 'rgba(122,59,0,0.18)' : 'rgba(127,127,127,0.20)'; ]]]
+      icon:
+        - width: 22px
+        - color: |
+            [[[ return entity.state === 'on' ? '#7a3b00' : 'var(--primary-text-color)'; ]]]
+      name:
+        - justify-self: start
+        - align-self: end
+        - text-align: left
+        - font-size: 14px
+        - font-weight: 600
+        - white-space: normal
+        - line-height: 1.2
+        - color: inherit
+      state:
+        - justify-self: start
+        - align-self: start
+        - font-size: 13px
+        - font-weight: 500
+        - color: |
+            [[[ return entity.state === 'on' ? 'rgba(42,23,0,0.82)' : 'var(--secondary-text-color)'; ]]]
   lr_sw:
     show_icon: false
     show_name: false
@@ -1351,8 +1404,8 @@ navbar-templates:
 
       .navbar-card.desktop {
         background: var(--glass-bg) !important;
-        backdrop-filter: blur(20px) saturate(160%);
-        -webkit-backdrop-filter: blur(20px) saturate(160%);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
         border: 1px solid var(--glass-border) !important;
         border-radius: 32px !important;
         box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hi) !important;
@@ -1920,12 +1973,12 @@ views:
                         sunny: '<i class="ws-sun"></i><i class="ws-flare"></i>',
                         partly: '<i class="ws-sun"></i>' + clouds(3),
                         cloudy: clouds(5),
-                        rainy: clouds(3, 1) + rain(26, 0.9),
-                        pour: clouds(4, 1) + rain(46, 0.6),
-                        storm: clouds(4, 1) + rain(46, 0.6) + '<i class="ws-flash"></i>',
-                        night: stars(26) + '<i class="ws-moon"></i>',
+                        rainy: clouds(3, 1) + rain(16, 0.9),
+                        pour: clouds(4, 1) + rain(28, 0.6),
+                        storm: clouds(4, 1) + rain(28, 0.6) + '<i class="ws-flash"></i>',
+                        night: stars(16) + '<i class="ws-moon"></i>',
                         nightcloud: stars(14) + '<i class="ws-moon"></i>' + clouds(2, 1),
-                        snowy: snow(26),
+                        snowy: snow(16),
                         fog: '<i class="ws-band" style="top:14px;animation-duration:11s"></i><i class="ws-band" style="top:48px;animation-duration:15s;animation-delay:-5s"></i><i class="ws-band" style="top:80px;animation-duration:13s;animation-delay:-8s"></i>'
                       }[key];
                       const cls = { pour: 'rainy', nightcloud: 'night' }[key] || key;
@@ -2027,11 +2080,13 @@ views:
                   rgba(255,255,255,0.35), transparent); transform:
                   rotate(-18deg); animation: ws-flare 9s ease-in-out infinite; }
 
-                  .ws-cl { height: 46px; border-radius: 46px; background:
-                  rgba(255,255,255,0.62); filter: blur(7px); animation: ws-drift
-                  linear infinite; }
+                  .ws-cl { height: 56px; border-radius: 50%; background:
+                  radial-gradient(ellipse at 50% 50%, rgba(255,255,255,0.62),
+                  rgba(255,255,255,0) 70%); animation: ws-drift linear infinite;
+                  }
 
-                  .ws-cl.ws-d { background: rgba(70,80,100,0.55); }
+                  .ws-cl.ws-d { background: radial-gradient(ellipse at 50% 50%,
+                  rgba(70,80,100,0.6), rgba(70,80,100,0) 70%); }
 
                   .ws-drop { top: -22px; width: 1.6px; height: 18px; background:
                   linear-gradient(transparent, rgba(200,222,255,0.85));
@@ -2051,10 +2106,10 @@ views:
                   rgba(255,246,214,0.92); filter: drop-shadow(0 0 10px
                   rgba(255,246,214,0.6)); transform: rotate(-20deg); }
 
-                  .ws-band { left: -30%; width: 160%; height: 34px;
-                  border-radius: 34px; background: rgba(255,255,255,0.4);
-                  filter: blur(10px); animation: ws-slide ease-in-out infinite
-                  alternate; }
+                  .ws-band { left: -30%; width: 160%; height: 44px;
+                  border-radius: 50%; background: radial-gradient(ellipse at 50%
+                  50%, rgba(255,255,255,0.45), rgba(255,255,255,0) 70%);
+                  animation: ws-slide ease-in-out infinite alternate; }
 
                   .ws-flash { inset: 0; background: rgba(255,255,255,0.85);
                   opacity: 0; animation: ws-flash 7s infinite; }
@@ -4653,51 +4708,11 @@ views:
                           }
                 c6:
                   card:
-                    type: tile
+                    type: custom:button-card
                     entity: light.kitchen_downlights
-                    name: Kitchen Downlights
+                    template: lr_tile
                     icon: mdi:light-recessed
-                    vertical: false
-                    tap_action:
-                      action: toggle
-                    icon_tap_action:
-                      action: toggle
-                    hold_action:
-                      action: more-info
-                    card_mod:
-                      style:
-                        .: |
-                          ha-card {
-                            {% if is_state(config.entity, 'on') %}
-                            background: linear-gradient(145deg, rgba(255,222,140,0.95), rgba(255,170,70,0.75)) !important;
-                            box-shadow: 0 0 18px rgba(255,170,60,0.45), inset 0 1px 0 var(--glass-hi);
-                            --primary-text-color: #2a1700;
-                            --secondary-text-color: rgba(42,23,0,0.82);
-                            --tile-color: #7a3b00 !important;
-                            --control-slider-color: #7a3b00;
-                            --control-slider-background: #7a3b00;
-                            --control-slider-background-opacity: 0.2;
-                            {% else %}
-                            background: var(--glass-bg-soft) !important;
-                            box-shadow: inset 0 1px 0 var(--glass-hi);
-                            --tile-color: var(--primary-text-color) !important;
-                            --state-inactive-color: var(--primary-text-color);
-                            --state-light-inactive-color: var(--primary-text-color);
-                            {% endif %}
-                            border: 1px solid var(--glass-border);
-                            border-radius: 27px;
-                            backdrop-filter: none;
-                          }
-                          {% if not is_state(config.entity, 'on') %}
-                          hui-card-features { display: none !important; }
-                          {% endif %}
-                        ha-tile-info$: |
-                          .primary, .secondary {
-                            white-space: normal !important;
-                            overflow: visible !important;
-                            text-overflow: clip !important;
-                            line-height: 1.2;
-                          }
+                    name: Kitchen Downlights
 
             styles:
               grid:
@@ -4855,144 +4870,24 @@ views:
                           }
                 c3:
                   card:
-                    type: tile
+                    type: custom:button-card
                     entity: light.hallway_light
-                    name: Hallway Light
+                    template: lr_tile
                     icon: mdi:light-recessed
-                    vertical: false
-                    tap_action:
-                      action: toggle
-                    icon_tap_action:
-                      action: toggle
-                    hold_action:
-                      action: more-info
-                    card_mod:
-                      style:
-                        .: |
-                          ha-card {
-                            {% if is_state(config.entity, 'on') %}
-                            background: linear-gradient(145deg, rgba(255,222,140,0.95), rgba(255,170,70,0.75)) !important;
-                            box-shadow: 0 0 18px rgba(255,170,60,0.45), inset 0 1px 0 var(--glass-hi);
-                            --primary-text-color: #2a1700;
-                            --secondary-text-color: rgba(42,23,0,0.82);
-                            --tile-color: #7a3b00 !important;
-                            --control-slider-color: #7a3b00;
-                            --control-slider-background: #7a3b00;
-                            --control-slider-background-opacity: 0.2;
-                            {% else %}
-                            background: var(--glass-bg-soft) !important;
-                            box-shadow: inset 0 1px 0 var(--glass-hi);
-                            --tile-color: var(--primary-text-color) !important;
-                            --state-inactive-color: var(--primary-text-color);
-                            --state-light-inactive-color: var(--primary-text-color);
-                            {% endif %}
-                            border: 1px solid var(--glass-border);
-                            border-radius: 27px;
-                            backdrop-filter: none;
-                          }
-                          {% if not is_state(config.entity, 'on') %}
-                          hui-card-features { display: none !important; }
-                          {% endif %}
-                        ha-tile-info$: |
-                          .primary, .secondary {
-                            white-space: normal !important;
-                            overflow: visible !important;
-                            text-overflow: clip !important;
-                            line-height: 1.2;
-                          }
+                    name: Hallway Light
                 c4:
                   card:
-                    type: tile
+                    type: custom:button-card
                     entity: switch.sonoff_1000e54df1
+                    template: lr_tile
                     icon: mdi:light-recessed
-                    vertical: false
-                    tap_action:
-                      action: toggle
-                    icon_tap_action:
-                      action: toggle
-                    hold_action:
-                      action: more-info
-                    card_mod:
-                      style:
-                        .: |
-                          ha-card {
-                            {% if is_state(config.entity, 'on') %}
-                            background: linear-gradient(145deg, rgba(255,222,140,0.95), rgba(255,170,70,0.75)) !important;
-                            box-shadow: 0 0 18px rgba(255,170,60,0.45), inset 0 1px 0 var(--glass-hi);
-                            --primary-text-color: #2a1700;
-                            --secondary-text-color: rgba(42,23,0,0.82);
-                            --tile-color: #7a3b00 !important;
-                            --control-slider-color: #7a3b00;
-                            --control-slider-background: #7a3b00;
-                            --control-slider-background-opacity: 0.2;
-                            {% else %}
-                            background: var(--glass-bg-soft) !important;
-                            box-shadow: inset 0 1px 0 var(--glass-hi);
-                            --tile-color: var(--primary-text-color) !important;
-                            --state-inactive-color: var(--primary-text-color);
-                            --state-light-inactive-color: var(--primary-text-color);
-                            {% endif %}
-                            border: 1px solid var(--glass-border);
-                            border-radius: 27px;
-                            backdrop-filter: none;
-                          }
-                          {% if not is_state(config.entity, 'on') %}
-                          hui-card-features { display: none !important; }
-                          {% endif %}
-                        ha-tile-info$: |
-                          .primary, .secondary {
-                            white-space: normal !important;
-                            overflow: visible !important;
-                            text-overflow: clip !important;
-                            line-height: 1.2;
-                          }
                 c5:
                   card:
-                    type: tile
+                    type: custom:button-card
                     entity: light.garage_light
-                    name: Garage Downlight
+                    template: lr_tile
                     icon: mdi:light-recessed
-                    vertical: false
-                    tap_action:
-                      action: toggle
-                    icon_tap_action:
-                      action: toggle
-                    hold_action:
-                      action: more-info
-                    card_mod:
-                      style:
-                        .: |
-                          ha-card {
-                            {% if is_state(config.entity, 'on') %}
-                            background: linear-gradient(145deg, rgba(255,222,140,0.95), rgba(255,170,70,0.75)) !important;
-                            box-shadow: 0 0 18px rgba(255,170,60,0.45), inset 0 1px 0 var(--glass-hi);
-                            --primary-text-color: #2a1700;
-                            --secondary-text-color: rgba(42,23,0,0.82);
-                            --tile-color: #7a3b00 !important;
-                            --control-slider-color: #7a3b00;
-                            --control-slider-background: #7a3b00;
-                            --control-slider-background-opacity: 0.2;
-                            {% else %}
-                            background: var(--glass-bg-soft) !important;
-                            box-shadow: inset 0 1px 0 var(--glass-hi);
-                            --tile-color: var(--primary-text-color) !important;
-                            --state-inactive-color: var(--primary-text-color);
-                            --state-light-inactive-color: var(--primary-text-color);
-                            {% endif %}
-                            border: 1px solid var(--glass-border);
-                            border-radius: 27px;
-                            backdrop-filter: none;
-                          }
-                          {% if not is_state(config.entity, 'on') %}
-                          hui-card-features { display: none !important; }
-                          {% endif %}
-                        ha-tile-info$: |
-                          .primary, .secondary {
-                            white-space: normal !important;
-                            overflow: visible !important;
-                            text-overflow: clip !important;
-                            line-height: 1.2;
-                          }
+                    name: Garage Downlight
                 gl: '<div style="text-align:left;font-size:15px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--primary-text-color);padding:10px 4px 2px;border-top:1px solid var(--glass-border);margin-top:4px">Garage</div>'
 
             styles:
@@ -5056,333 +4951,53 @@ views:
                         - switch.festive_lights
                 c1:
                   card:
-                    type: tile
+                    type: custom:button-card
                     entity: light.driveway_light
-                    name: Driveway Floodlight
+                    template: lr_tile
                     icon: mdi:spotlight-beam
-                    vertical: false
-                    tap_action:
-                      action: toggle
-                    icon_tap_action:
-                      action: toggle
-                    hold_action:
-                      action: more-info
-                    card_mod:
-                      style:
-                        .: |
-                          ha-card {
-                            {% if is_state(config.entity, 'on') %}
-                            background: linear-gradient(145deg, rgba(255,222,140,0.95), rgba(255,170,70,0.75)) !important;
-                            box-shadow: 0 0 18px rgba(255,170,60,0.45), inset 0 1px 0 var(--glass-hi);
-                            --primary-text-color: #2a1700;
-                            --secondary-text-color: rgba(42,23,0,0.82);
-                            --tile-color: #7a3b00 !important;
-                            --control-slider-color: #7a3b00;
-                            --control-slider-background: #7a3b00;
-                            --control-slider-background-opacity: 0.2;
-                            {% else %}
-                            background: var(--glass-bg-soft) !important;
-                            box-shadow: inset 0 1px 0 var(--glass-hi);
-                            --tile-color: var(--primary-text-color) !important;
-                            --state-inactive-color: var(--primary-text-color);
-                            --state-light-inactive-color: var(--primary-text-color);
-                            {% endif %}
-                            border: 1px solid var(--glass-border);
-                            border-radius: 27px;
-                            backdrop-filter: none;
-                          }
-                          {% if not is_state(config.entity, 'on') %}
-                          hui-card-features { display: none !important; }
-                          {% endif %}
-                        ha-tile-info$: |
-                          .primary, .secondary {
-                            white-space: normal !important;
-                            overflow: visible !important;
-                            text-overflow: clip !important;
-                            line-height: 1.2;
-                          }
+                    name: Driveway Floodlight
                 c2:
                   card:
-                    type: tile
+                    type: custom:button-card
                     entity: switch.sonoff_1000905c71
-                    name: Door Downlight
+                    template: lr_tile
                     icon: mdi:light-recessed
-                    vertical: false
-                    tap_action:
-                      action: toggle
-                    icon_tap_action:
-                      action: toggle
-                    hold_action:
-                      action: more-info
-                    card_mod:
-                      style:
-                        .: |
-                          ha-card {
-                            {% if is_state(config.entity, 'on') %}
-                            background: linear-gradient(145deg, rgba(255,222,140,0.95), rgba(255,170,70,0.75)) !important;
-                            box-shadow: 0 0 18px rgba(255,170,60,0.45), inset 0 1px 0 var(--glass-hi);
-                            --primary-text-color: #2a1700;
-                            --secondary-text-color: rgba(42,23,0,0.82);
-                            --tile-color: #7a3b00 !important;
-                            --control-slider-color: #7a3b00;
-                            --control-slider-background: #7a3b00;
-                            --control-slider-background-opacity: 0.2;
-                            {% else %}
-                            background: var(--glass-bg-soft) !important;
-                            box-shadow: inset 0 1px 0 var(--glass-hi);
-                            --tile-color: var(--primary-text-color) !important;
-                            --state-inactive-color: var(--primary-text-color);
-                            --state-light-inactive-color: var(--primary-text-color);
-                            {% endif %}
-                            border: 1px solid var(--glass-border);
-                            border-radius: 27px;
-                            backdrop-filter: none;
-                          }
-                          {% if not is_state(config.entity, 'on') %}
-                          hui-card-features { display: none !important; }
-                          {% endif %}
-                        ha-tile-info$: |
-                          .primary, .secondary {
-                            white-space: normal !important;
-                            overflow: visible !important;
-                            text-overflow: clip !important;
-                            line-height: 1.2;
-                          }
+                    name: Door Downlight
                 c3:
                   card:
-                    type: tile
+                    type: custom:button-card
                     entity: switch.sonoff_100053e676
-                    name: Outdoor Lights
+                    template: lr_tile
                     icon: mdi:bulkhead-light
-                    vertical: false
-                    tap_action:
-                      action: toggle
-                    icon_tap_action:
-                      action: toggle
-                    hold_action:
-                      action: more-info
-                    card_mod:
-                      style:
-                        .: |
-                          ha-card {
-                            {% if is_state(config.entity, 'on') %}
-                            background: linear-gradient(145deg, rgba(255,222,140,0.95), rgba(255,170,70,0.75)) !important;
-                            box-shadow: 0 0 18px rgba(255,170,60,0.45), inset 0 1px 0 var(--glass-hi);
-                            --primary-text-color: #2a1700;
-                            --secondary-text-color: rgba(42,23,0,0.82);
-                            --tile-color: #7a3b00 !important;
-                            --control-slider-color: #7a3b00;
-                            --control-slider-background: #7a3b00;
-                            --control-slider-background-opacity: 0.2;
-                            {% else %}
-                            background: var(--glass-bg-soft) !important;
-                            box-shadow: inset 0 1px 0 var(--glass-hi);
-                            --tile-color: var(--primary-text-color) !important;
-                            --state-inactive-color: var(--primary-text-color);
-                            --state-light-inactive-color: var(--primary-text-color);
-                            {% endif %}
-                            border: 1px solid var(--glass-border);
-                            border-radius: 27px;
-                            backdrop-filter: none;
-                          }
-                          {% if not is_state(config.entity, 'on') %}
-                          hui-card-features { display: none !important; }
-                          {% endif %}
-                        ha-tile-info$: |
-                          .primary, .secondary {
-                            white-space: normal !important;
-                            overflow: visible !important;
-                            text-overflow: clip !important;
-                            line-height: 1.2;
-                          }
+                    name: Outdoor Lights
                 c4:
                   card:
-                    type: tile
+                    type: custom:button-card
                     entity: switch.patio_lights
-                    name: Patio Lights
+                    template: lr_tile
                     icon: mdi:string-lights
-                    vertical: false
-                    tap_action:
-                      action: toggle
-                    icon_tap_action:
-                      action: toggle
-                    hold_action:
-                      action: more-info
-                    card_mod:
-                      style:
-                        .: |
-                          ha-card {
-                            {% if is_state(config.entity, 'on') %}
-                            background: linear-gradient(145deg, rgba(255,222,140,0.95), rgba(255,170,70,0.75)) !important;
-                            box-shadow: 0 0 18px rgba(255,170,60,0.45), inset 0 1px 0 var(--glass-hi);
-                            --primary-text-color: #2a1700;
-                            --secondary-text-color: rgba(42,23,0,0.82);
-                            --tile-color: #7a3b00 !important;
-                            --control-slider-color: #7a3b00;
-                            --control-slider-background: #7a3b00;
-                            --control-slider-background-opacity: 0.2;
-                            {% else %}
-                            background: var(--glass-bg-soft) !important;
-                            box-shadow: inset 0 1px 0 var(--glass-hi);
-                            --tile-color: var(--primary-text-color) !important;
-                            --state-inactive-color: var(--primary-text-color);
-                            --state-light-inactive-color: var(--primary-text-color);
-                            {% endif %}
-                            border: 1px solid var(--glass-border);
-                            border-radius: 27px;
-                            backdrop-filter: none;
-                          }
-                          {% if not is_state(config.entity, 'on') %}
-                          hui-card-features { display: none !important; }
-                          {% endif %}
-                        ha-tile-info$: |
-                          .primary, .secondary {
-                            white-space: normal !important;
-                            overflow: visible !important;
-                            text-overflow: clip !important;
-                            line-height: 1.2;
-                          }
+                    name: Patio Lights
                 c5:
                   card:
-                    type: tile
+                    type: custom:button-card
                     entity: light.backyard_light
-                    name: Backyard Spotlight
+                    template: lr_tile
                     icon: mdi:spotlight-beam
-                    vertical: false
-                    tap_action:
-                      action: toggle
-                    icon_tap_action:
-                      action: toggle
-                    hold_action:
-                      action: more-info
-                    card_mod:
-                      style:
-                        .: |
-                          ha-card {
-                            {% if is_state(config.entity, 'on') %}
-                            background: linear-gradient(145deg, rgba(255,222,140,0.95), rgba(255,170,70,0.75)) !important;
-                            box-shadow: 0 0 18px rgba(255,170,60,0.45), inset 0 1px 0 var(--glass-hi);
-                            --primary-text-color: #2a1700;
-                            --secondary-text-color: rgba(42,23,0,0.82);
-                            --tile-color: #7a3b00 !important;
-                            --control-slider-color: #7a3b00;
-                            --control-slider-background: #7a3b00;
-                            --control-slider-background-opacity: 0.2;
-                            {% else %}
-                            background: var(--glass-bg-soft) !important;
-                            box-shadow: inset 0 1px 0 var(--glass-hi);
-                            --tile-color: var(--primary-text-color) !important;
-                            --state-inactive-color: var(--primary-text-color);
-                            --state-light-inactive-color: var(--primary-text-color);
-                            {% endif %}
-                            border: 1px solid var(--glass-border);
-                            border-radius: 27px;
-                            backdrop-filter: none;
-                          }
-                          {% if not is_state(config.entity, 'on') %}
-                          hui-card-features { display: none !important; }
-                          {% endif %}
-                        ha-tile-info$: |
-                          .primary, .secondary {
-                            white-space: normal !important;
-                            overflow: visible !important;
-                            text-overflow: clip !important;
-                            line-height: 1.2;
-                          }
+                    name: Backyard Spotlight
                 c6:
                   card:
-                    type: tile
+                    type: custom:button-card
                     entity: light.laundry_light
-                    name: Laundry Spotlight
+                    template: lr_tile
                     icon: mdi:spotlight-beam
-                    vertical: false
-                    tap_action:
-                      action: toggle
-                    icon_tap_action:
-                      action: toggle
-                    hold_action:
-                      action: more-info
-                    card_mod:
-                      style:
-                        .: |
-                          ha-card {
-                            {% if is_state(config.entity, 'on') %}
-                            background: linear-gradient(145deg, rgba(255,222,140,0.95), rgba(255,170,70,0.75)) !important;
-                            box-shadow: 0 0 18px rgba(255,170,60,0.45), inset 0 1px 0 var(--glass-hi);
-                            --primary-text-color: #2a1700;
-                            --secondary-text-color: rgba(42,23,0,0.82);
-                            --tile-color: #7a3b00 !important;
-                            --control-slider-color: #7a3b00;
-                            --control-slider-background: #7a3b00;
-                            --control-slider-background-opacity: 0.2;
-                            {% else %}
-                            background: var(--glass-bg-soft) !important;
-                            box-shadow: inset 0 1px 0 var(--glass-hi);
-                            --tile-color: var(--primary-text-color) !important;
-                            --state-inactive-color: var(--primary-text-color);
-                            --state-light-inactive-color: var(--primary-text-color);
-                            {% endif %}
-                            border: 1px solid var(--glass-border);
-                            border-radius: 27px;
-                            backdrop-filter: none;
-                          }
-                          {% if not is_state(config.entity, 'on') %}
-                          hui-card-features { display: none !important; }
-                          {% endif %}
-                        ha-tile-info$: |
-                          .primary, .secondary {
-                            white-space: normal !important;
-                            overflow: visible !important;
-                            text-overflow: clip !important;
-                            line-height: 1.2;
-                          }
+                    name: Laundry Spotlight
                 c7:
                   card:
-                    type: tile
+                    type: custom:button-card
                     entity: switch.festive_lights
-                    name: Festive Light
+                    template: lr_tile
                     icon: phu:light-string
-                    vertical: false
-                    tap_action:
-                      action: toggle
-                    icon_tap_action:
-                      action: toggle
-                    hold_action:
-                      action: more-info
-                    card_mod:
-                      style:
-                        .: |
-                          ha-card {
-                            {% if is_state(config.entity, 'on') %}
-                            background: linear-gradient(145deg, rgba(255,222,140,0.95), rgba(255,170,70,0.75)) !important;
-                            box-shadow: 0 0 18px rgba(255,170,60,0.45), inset 0 1px 0 var(--glass-hi);
-                            --primary-text-color: #2a1700;
-                            --secondary-text-color: rgba(42,23,0,0.82);
-                            --tile-color: #7a3b00 !important;
-                            --control-slider-color: #7a3b00;
-                            --control-slider-background: #7a3b00;
-                            --control-slider-background-opacity: 0.2;
-                            {% else %}
-                            background: var(--glass-bg-soft) !important;
-                            box-shadow: inset 0 1px 0 var(--glass-hi);
-                            --tile-color: var(--primary-text-color) !important;
-                            --state-inactive-color: var(--primary-text-color);
-                            --state-light-inactive-color: var(--primary-text-color);
-                            {% endif %}
-                            border: 1px solid var(--glass-border);
-                            border-radius: 27px;
-                            backdrop-filter: none;
-                          }
-                          {% if not is_state(config.entity, 'on') %}
-                          hui-card-features { display: none !important; }
-                          {% endif %}
-                        ha-tile-info$: |
-                          .primary, .secondary {
-                            white-space: normal !important;
-                            overflow: visible !important;
-                            text-overflow: clip !important;
-                            line-height: 1.2;
-                          }
+                    name: Festive Light
 
             styles:
               grid:
@@ -5423,9 +5038,9 @@ views:
       icon: mdi:home-thermometer
       type: custom:mushroom-template-badge
       card_mod:
-        style: ":host {\n  --ha-card-background: var(--glass-bg);\n  --ha-card-backdrop-filter: blur(22px) saturate(200%) brightness(1.04);\n  --ha-card-border-width: 1px;\n  --ha-card-border-color: var(--glass-border);\n  --ha-card-box-shadow: var(--glass-shadow);\n  --ha-badge-border-radius: 28px;\n}"
+        style: ":host {\n  --ha-card-background: var(--glass-bg);\n  --ha-card-backdrop-filter: blur(12px);\n  --ha-card-border-width: 1px;\n  --ha-card-border-color: var(--glass-border);\n  --ha-card-box-shadow: var(--glass-shadow);\n  --ha-badge-border-radius: 28px;\n}"
     - card_mod:
-        style: ":host {\n  --ha-card-background: var(--glass-bg);\n  --ha-card-backdrop-filter: blur(22px) saturate(200%) brightness(1.04);\n  --ha-card-border-width: 1px;\n  --ha-card-border-color: var(--glass-border);\n  --ha-card-box-shadow: var(--glass-shadow);\n  --ha-badge-border-radius: 28px;\n}"
+        style: ":host {\n  --ha-card-background: var(--glass-bg);\n  --ha-card-backdrop-filter: blur(12px);\n  --ha-card-border-width: 1px;\n  --ha-card-border-color: var(--glass-border);\n  --ha-card-box-shadow: var(--glass-shadow);\n  --ha-badge-border-radius: 28px;\n}"
       color: "{% set ts = ['timer.ac_off_living', 'timer.ac_off_bedroom',\n             'timer.ac_off_samar', 'timer.ac_off_shanaya'] %}\n{{ 'blue' if ts | select('is_state', 'active') | list | count > 0 else 'grey' }}"
       content: '{% set rooms = {"Living AC":"timer.ac_off_living","Bedroom AC":"timer.ac_off_bedroom","Samar Room AC":"timer.ac_off_samar","Shanaya Room AC":"timer.ac_off_shanaya"} %} {% set ns = namespace(room=none, left=0) %} {% for room, t in rooms.items() %}{% set fin = state_attr(t, "finishes_at") %}{% if is_state(t, "active") and fin %}{% set left = [as_timestamp(fin) - as_timestamp(now()), 0] | max | int %}{% if ns.room is none or left < ns.left %}{% set ns.room = room %}{% set ns.left = left %}{% endif %}{% endif %}{% endfor %} {% set mins = ((ns.left + 59) // 60) | int %} {% set _ = states("sensor.time") %} {{ (ns.room ~ " · " ~ (mins // 60) ~ "h " ~ (mins % 60) ~ "m") if ns.room and mins >= 60 else (ns.room ~ " · " ~ mins ~ "m") if ns.room else "AC Timer" }}'
       icon: mdi:timer-sand
