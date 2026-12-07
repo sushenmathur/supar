@@ -5,9 +5,11 @@ are the rebased ones on `sushenmathur/hacs-stremio` (they change if the branches
 are rebased again).
 
 All three are rebased onto `master` at v0.6.2 (`e24bc5f`, after #32), stacked
-#27 → #28 → #29. Full `pytest` on each branch tip (Linux): 231, 245 and 271 passed.
-One upstream test, `test_resume_available_fires_only_when_item_changes`, fails
-about 1 run in 3 on plain `master` too (it's order-dependent), so I've left it alone.
+#27 → #28 → #29. Full `pytest` on each branch tip (Linux): 231/231, 245/245 and
+272/272 (#29 needs a couple of runs because of the next point).
+One upstream test, `test_resume_available_fires_only_when_item_changes`, is
+order-dependent: it fails in most full runs on plain `master` too (3 of 4 when I
+checked) and passes on its own, so I've left it alone.
 `black` and `flake8` report nothing new beyond what `master` already reports.
 I haven't been able to run the tests on Windows.
 
